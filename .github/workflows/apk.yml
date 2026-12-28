@@ -1,0 +1,28 @@
+name: Buat APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Tes mesin deteksi
+        run: |
+          javac -encoding UTF-8 -d out app/src/main/java/id/filemon/cekchat/Detektor.java tes/*.java
+          java -cp out TesDetektor
+      - name: Buat APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cek-chat-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

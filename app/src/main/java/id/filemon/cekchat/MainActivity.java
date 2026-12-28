@@ -1,0 +1,190 @@
+package id.filemon.cekchat;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.NotificationManager;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.InputType;
+import android.text.format.DateUtils;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import java.util.List;
+
+public class MainActivity extends Activity {
+    private static final String CONTOH = "Mah ini aku, hp ku rusak. Ini nomor baru aku ya. Bisa transfer 2jt dulu? urgent";
+
+    private LinearLayout status, hasil, riwayat;
+
+    @Override
+    protected void onCreate(Bundle s) {
+        super.onCreate(s);
+        LinearLayout l = Ui.layar(this);
+        Ui.pasang(l, Ui.teks(this, "Cek Chat", 30, Ui.TINTA, true), 0);
+
+        status = Ui.kolom(this);
+        Ui.pasang(l, status, 16);
+
+        Ui.pasang(l, Ui.teks(this, "Cek pesan sendiri", 20, Ui.TINTA, true), 36);
+        EditText kotak = new EditText(this);
+        kotak.setHint("Tempel pesan yang mencurigakan");
+        kotak.setTextSize(16);
+        kotak.setTextColor(Ui.TINTA);
+        kotak.setHintTextColor(Ui.REDUP);
+        kotak.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        kotak.setSaveEnabled(false);
+        kotak.setMinLines(3);
+        kotak.setMaxLines(8);
+        kotak.setGravity(Gravity.TOP | Gravity.START);
+        int p = Ui.dp(this, 14);
+        kotak.setPadding(p, p, p, p);
+        kotak.setBackground(Ui.kotak(this, Ui.PUTIH, Ui.GARIS));
+        Ui.pasang(l, kotak, 10);
+        hasil = Ui.kolom(this);
+        Ui.pasang(l, Ui.tombol(this, "Cek pesan", true, v -> cek(kotak.getText().toString())), 10);
+        Ui.pasang(l, hasil, 0);
+
+        riwayat = Ui.kolom(this);
+        Ui.pasang(l, riwayat, 36);
+
+        Ui.pasang(l, Ui.teks(this, "Isi chat dinilai di HP ini, tidak disimpan, dan tidak dikirim ke mana pun. "
+                + "Aplikasi ini bisa salah, jadi chat tanpa peringatan belum tentu aman.", 14, Ui.REDUP, false), 36);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        gambarStatus();
+        gambarRiwayat();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int kode, String[] izin, int[] jawaban) {
+        super.onRequestPermissionsResult(kode, izin, jawaban);
+        if (jawaban.length > 0 && jawaban[0] != PackageManager.PERMISSION_GRANTED
+                && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) bukaSetelanNotifikasi();
+        gambarStatus();
+    }
+
+    private boolean bolehBaca() {
+        ComponentName layanan = new ComponentName(this, PembacaNotifikasi.class);
+        if (Build.VERSION.SDK_INT >= 27) return getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(layanan);
+        String aktif = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return aktif != null && aktif.contains(layanan.flattenToString());
+    }
+
+    private void gambarStatus() {
+        status.removeAllViews();
+        boolean baca = bolehBaca();
+        boolean kirim = getSystemService(NotificationManager.class).areNotificationsEnabled();
+        boolean aktif = baca && kirim;
+
+        LinearLayout k = Ui.kolom(this);
+        int p = Ui.dp(this, 18);
+        k.setPadding(p, p, p, p);
+        k.setBackground(Ui.kotak(this, aktif ? Ui.HIJAU : Ui.BIRU, 0));
+        Ui.pasang(k, Ui.teks(this, aktif ? "Penjagaan aktif" : "Penjagaan belum aktif", 24, Ui.PUTIH, true), 0);
+        Ui.pasang(k, Ui.teks(this, aktif
+                ? "Chat baru di WhatsApp, Telegram, dan SMS dicek otomatis dari notifikasinya."
+                : "Selesaikan langkah di bawah supaya chat baru dicek otomatis.", 16, Ui.PUTIH, false), 4);
+        Ui.pasang(status, k, 0);
+
+        if (!kirim) Ui.pasang(status, Ui.tombol(this, "Izinkan menampilkan peringatan", true, v -> mintaKirim()), 12);
+        if (!baca) {
+            Ui.pasang(status, Ui.tombol(this, "Izinkan membaca notifikasi", true, v -> bukaAksesNotifikasi()), 12);
+            if (Build.VERSION.SDK_INT >= 33) {
+                Ui.pasang(status, Ui.teks(this, "Kalau tombol Cek Chat abu-abu atau ditolak: buka Info aplikasi, tekan titik tiga di kanan atas, "
+                        + "pilih \"Izinkan setelan terbatas\", lalu coba lagi.", 15, Ui.REDUP, false), 12);
+                Ui.pasang(status, Ui.tombol(this, "Buka Info aplikasi", false, v -> buka(new Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)))), 10);
+            }
+        }
+        if (kirim) Ui.pasang(status, Ui.tombol(this, "Lihat contoh peringatan", false, v -> {
+            Peringatan.tampilkan(this, "Contoh", "", Detektor.nilai(CONTOH));
+            gambarRiwayat();
+        }), 12);
+    }
+
+    private void mintaKirim() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        } else {
+            bukaSetelanNotifikasi();
+        }
+    }
+
+    private void bukaSetelanNotifikasi() {
+        buka(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    private void bukaAksesNotifikasi() {
+        new AlertDialog.Builder(this)
+                .setTitle("Kenapa perlu izin ini?")
+                .setMessage("Android akan memberi Cek Chat akses ke semua notifikasi di HP ini. Cek Chat hanya menilai notifikasi WhatsApp, "
+                        + "Telegram, dan SMS. Isinya tidak disimpan, dan aplikasi ini tidak punya akses internet.")
+                .setPositiveButton("Buka setelan", (d, w) -> buka(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+                .setNegativeButton("Nanti saja", null)
+                .show();
+    }
+
+    private void buka(Intent i) {
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
+    }
+
+    private void cek(String pesan) {
+        hasil.removeAllViews();
+        if (pesan.trim().isEmpty()) {
+            Ui.pasang(hasil, Ui.teks(this, "Tempel dulu pesannya di kotak di atas.", 16, Ui.MERAH, false), 14);
+            return;
+        }
+        Detektor.Hasil h = Detektor.nilai(pesan);
+        Ui.pasang(hasil, Ui.teks(this, Ui.judul(h.tingkat), 22, Ui.warna(h.tingkat), true), 20);
+        if (h.tingkat == Detektor.Tingkat.AMAN) {
+            Ui.pasang(hasil, Ui.teks(this, "Ini bukan jaminan aman. Kalau ada permintaan uang atau kode, tetap pastikan ke orangnya langsung.", 15, Ui.REDUP, false), 4);
+        } else {
+            Ui.alasan(hasil, h.tanda);
+        }
+    }
+
+    private void gambarRiwayat() {
+        riwayat.removeAllViews();
+        Ui.pasang(riwayat, Ui.teks(this, "Peringatan terakhir", 20, Ui.TINTA, true), 0);
+        List<Riwayat.Catatan> semua = Riwayat.semua(this);
+        if (semua.isEmpty()) {
+            Ui.pasang(riwayat, Ui.teks(this, "Belum ada. Peringatan akan muncul di sini tanpa isi chatnya.", 16, Ui.REDUP, false), 8);
+            return;
+        }
+        for (int i = 0; i < Math.min(10, semua.size()); i++) {
+            Riwayat.Catatan k = semua.get(i);
+            LinearLayout b = Ui.kolom(this);
+            int p = Ui.dp(this, 14);
+            b.setPadding(p, p, p, p);
+            b.setBackground(Ui.kotak(this, Ui.PUTIH, Ui.GARIS));
+            Ui.pasang(b, Ui.teks(this, Ui.judul(k.tingkat), 16, Ui.warna(k.tingkat), true), 0);
+            Ui.pasang(b, Ui.teks(this, k.aplikasi + ", " + waktu(k.id)
+                    + (k.tanggapan == Riwayat.SALAH ? "\nDitandai bukan penipuan" : ""), 14, Ui.REDUP, false), 2);
+            b.setOnClickListener(v -> startActivity(new Intent(this, DetailActivity.class).putExtra(DetailActivity.ID, k.id)));
+            Ui.pasang(riwayat, b, 10);
+        }
+        Ui.pasang(riwayat, Ui.tombol(this, "Hapus riwayat", false, v -> {
+            Riwayat.hapus(this);
+            gambarRiwayat();
+        }), 12);
+    }
+
+    static String waktu(long ms) {
+        return DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString();
+    }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nama_app">Cek Chat</string>
+    <color name="kertas">#F4F1E8</color>
+    <color name="ikon_latar">#173B45</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#173B45</item>
+        <item name="android:windowBackground">@color/kertas</item>
+        <item name="android:statusBarColor">@color/kertas</item>
+        <item name="android:navigationBarColor">#173B45</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
