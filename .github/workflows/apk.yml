@@ -15,7 +15,7 @@ jobs:
           java-version: 17
       - name: Tes mesin deteksi
         run: |
-          javac -encoding UTF-8 -d out app/src/main/java/id/filemon/cekchat/Detektor.java tes/*.java
+          javac -encoding UTF-8 -d out app/src/main/java/id/filemon/cekchat/{Detektor,Model}.java tes/*.java
           java -cp out TesDetektor
       - name: Buat APK
         run: |

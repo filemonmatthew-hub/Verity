@@ -158,7 +158,7 @@ public class MainActivity extends Activity {
             }
         }
         if (kirim) Ui.pasang(status, Ui.tombol(this, "Lihat contoh peringatan", false, v -> {
-            Peringatan.tampilkan(this, "Contoh", "", Detektor.nilai(CONTOH));
+            Peringatan.tampilkan(this, "Contoh", "", Penilai.nilai(this, CONTOH));
             gambarRiwayat();
         }), 12);
     }
@@ -199,7 +199,7 @@ public class MainActivity extends Activity {
             Ui.pasang(hasil, Ui.teks(this, "Tempel dulu pesannya di kotak di atas.", 16, Ui.MERAH, false), 14);
             return;
         }
-        Detektor.Hasil h = Detektor.nilai(pesan);
+        Detektor.Hasil h = Penilai.nilai(this, pesan);
         Ui.pasang(hasil, Ui.teks(this, Ui.judul(h.tingkat), 22, Ui.warna(h.tingkat), true), 20);
         if (h.tingkat == Detektor.Tingkat.AMAN) {
             Ui.pasang(hasil, Ui.teks(this, "Ini bukan jaminan aman. Kalau ada permintaan uang atau kode, tetap pastikan ke orangnya langsung.", 15, Ui.REDUP, false), 4);

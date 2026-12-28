@@ -120,10 +120,10 @@ public class PembacaNotifikasi extends NotificationListenerService {
         if (!sudahDinilai.add(sidik)) return;
         if (sudahLewat(terakhir, ringkasan)) return;
 
-        Detektor.Hasil h = Detektor.nilai(terakhir);
+        Detektor.Hasil h = Penilai.nilai(this, terakhir);
         if (h.tingkat == Detektor.Tingkat.AMAN && !gabungan.equals(terakhir)) {
             // Penipu sering memecah pesannya: "Mah ini aku", "nomor baru", "transfer dulu ya".
-            h = Detektor.nilai(gabungan);
+            h = Penilai.nilai(this, gabungan);
         }
         Diagnosa.catat(this, aplikasi, h.tingkat == Detektor.Tingkat.AMAN ? "tidak ada tanda penipuan" : "mencurigakan, peringatan dikirim", sbn.getPostTime());
         Peringatan.tampilkan(this, aplikasi, pengirim, h);
