@@ -13,6 +13,12 @@ final class Peringatan {
 
     private Peringatan() { }
 
+    /** Benar bila pengguna mematikan kanal peringatan di setelan. */
+    static boolean dibisukan(Context c) {
+        NotificationChannel k = c.getSystemService(NotificationManager.class).getNotificationChannel(KANAL);
+        return k != null && k.getImportance() == NotificationManager.IMPORTANCE_NONE;
+    }
+
     static void tampilkan(Context c, String aplikasi, String pengirim, Detektor.Hasil h) {
         if (h.tingkat == Detektor.Tingkat.AMAN) return;
         long id = Riwayat.tambah(c, aplikasi, h);

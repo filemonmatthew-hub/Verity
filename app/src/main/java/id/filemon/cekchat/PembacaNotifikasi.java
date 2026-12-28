@@ -1,6 +1,7 @@
 package id.filemon.cekchat;
 
 import android.app.Notification;
+import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.service.notification.NotificationListenerService;
@@ -35,22 +36,54 @@ public class PembacaNotifikasi extends NotificationListenerService {
         }
     });
 
+    /** Teks yang baru dinilai, supaya ringkasan dan isi chat yang sama tidak memicu dua peringatan. */
+    private final Map<Integer, Long> teksRingkasan = new HashMap<>(), teksChat = new HashMap<>();
+    private static final long SAMA_MS = 60 * 1000;
+
+    @Override
+    public void onListenerConnected() {
+        Diagnosa.tersambung = true;
+        StatusBarNotification[] aktif;
+        try {
+            aktif = getActiveNotifications();
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (aktif == null) return;
+        // Chat yang masuk saat layanan terputus tetap dinilai, asal masih baru.
+        long batas = Math.max(Diagnosa.terakhirKirim(this), System.currentTimeMillis() - JENDELA_MS);
+        for (StatusBarNotification sbn : aktif) if (sbn.getPostTime() > batas) onNotificationPosted(sbn);
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        Diagnosa.tersambung = false;
+        requestRebind(new ComponentName(this, PembacaNotifikasi.class));
+    }
+
+    @Override
+    public void onDestroy() {
+        Diagnosa.tersambung = false;
+        super.onDestroy();
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         String aplikasi = sbn == null ? null : APLIKASI.get(sbn.getPackageName());
         if (aplikasi == null) return;
         Notification n = sbn.getNotification();
         if (n == null || n.extras == null) return;
-        if ((n.flags & (Notification.FLAG_GROUP_SUMMARY | Notification.FLAG_ONGOING_EVENT)) != 0) return;
+        if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) return;
         try {
-            periksa(sbn.getKey(), aplikasi, n.extras);
+            periksa(sbn, aplikasi, n.extras, (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0);
         } catch (RuntimeException e) {
             // Isi notifikasi dibuat aplikasi lain. Bentuk yang tak terduga dilewati, tanpa mencatat isinya.
+            Diagnosa.catat(this, aplikasi, "gagal dibaca (" + e.getClass().getSimpleName() + ")", 0);
             android.util.Log.w("CekChat", "Notifikasi dilewati: " + e.getClass().getSimpleName());
         }
     }
 
-    private void periksa(String kunci, String aplikasi, Bundle isi) {
+    private void periksa(StatusBarNotification sbn, String aplikasi, Bundle isi, boolean ringkasan) {
         String pengirim = teks(isi.getCharSequence(Notification.EXTRA_TITLE));
         String terakhir = null, gabungan = null;
         long waktu = 0;
@@ -59,8 +92,10 @@ public class PembacaNotifikasi extends NotificationListenerService {
         if (pesan != null && pesan.length > 0 && pesan[pesan.length - 1] instanceof Bundle) {
             Bundle akhir = (Bundle) pesan[pesan.length - 1];
             String oleh = teks(akhir.getCharSequence("sender"));
-            if (oleh.isEmpty()) return; // Tanpa pengirim berarti balasan kita sendiri.
-            pengirim = oleh;
+            // Tanpa data pengirim sama sekali berarti balasan kita sendiri. Nama kosong saja tidak cukup:
+            // sebagian chat pribadi hanya menaruh namanya di judul.
+            if (oleh.isEmpty() && !akhir.containsKey("sender_person")) return;
+            if (!oleh.isEmpty()) pengirim = oleh;
             waktu = akhir.getLong("time");
             terakhir = teks(akhir.getCharSequence("text"));
             StringBuilder b = new StringBuilder(terakhir);
@@ -81,15 +116,34 @@ public class PembacaNotifikasi extends NotificationListenerService {
         }
         if (terakhir.isEmpty()) return;
 
-        long sidik = 31L * (31L * kunci.hashCode() + terakhir.hashCode()) + waktu;
+        long sidik = 31L * (31L * sbn.getKey().hashCode() + terakhir.hashCode()) + waktu;
         if (!sudahDinilai.add(sidik)) return;
+        if (sudahLewat(terakhir, ringkasan)) return;
 
         Detektor.Hasil h = Detektor.nilai(terakhir);
         if (h.tingkat == Detektor.Tingkat.AMAN && !gabungan.equals(terakhir)) {
             // Penipu sering memecah pesannya: "Mah ini aku", "nomor baru", "transfer dulu ya".
             h = Detektor.nilai(gabungan);
         }
+        Diagnosa.catat(this, aplikasi, h.tingkat == Detektor.Tingkat.AMAN ? "tidak ada tanda penipuan" : "mencurigakan, peringatan dikirim", sbn.getPostTime());
         Peringatan.tampilkan(this, aplikasi, pengirim, h);
+    }
+
+    private boolean sudahLewat(String teks, boolean ringkasan) {
+        long kini = System.currentTimeMillis();
+        teksRingkasan.values().removeIf(w -> kini - w > SAMA_MS);
+        teksChat.values().removeIf(w -> kini - w > SAMA_MS);
+        // Ringkasan grup menulis "Nama: pesan".
+        int utuh = teks.hashCode(), tanpaNama = teks.replaceFirst("^[^:\\n]{1,40}: ", "").hashCode();
+        if (ringkasan) {
+            if (teksChat.containsKey(utuh) || teksChat.containsKey(tanpaNama)) return true;
+            teksRingkasan.put(utuh, kini);
+            teksRingkasan.put(tanpaNama, kini);
+            return false;
+        }
+        if (teksRingkasan.containsKey(utuh)) return true;
+        teksChat.put(utuh, kini);
+        return false;
     }
 
     private static String teks(CharSequence s) {

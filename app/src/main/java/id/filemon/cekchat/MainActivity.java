@@ -11,18 +11,35 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.service.notification.NotificationListenerService;
 import android.text.InputType;
 import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 import java.util.List;
 
 public class MainActivity extends Activity {
     private static final String CONTOH = "Mah ini aku, hp ku rusak. Ini nomor baru aku ya. Bisa transfer 2jt dulu? urgent";
 
     private LinearLayout status, hasil, riwayat;
+    private String keadaan = "";
+    private final Handler jam = new Handler(Looper.getMainLooper());
+    private final Runnable pantau = new Runnable() {
+        @Override
+        public void run() {
+            String kini = keadaanKini();
+            if (!kini.equals(keadaan)) {
+                gambarStatus();
+                gambarRiwayat();
+            }
+            jam.postDelayed(this, 1500);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle s) {
@@ -64,6 +81,35 @@ public class MainActivity extends Activity {
         super.onResume();
         gambarStatus();
         gambarRiwayat();
+        if (bolehBaca() && !Diagnosa.tersambung) NotificationListenerService.requestRebind(layanan());
+        jam.postDelayed(pantau, 1500);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        jam.removeCallbacks(pantau);
+    }
+
+    private String keadaanKini() {
+        return bolehBaca() + "|" + bolehKirim() + "|" + Diagnosa.tersambung + "|" + Diagnosa.ringkas(this);
+    }
+
+    private ComponentName layanan() {
+        return new ComponentName(this, PembacaNotifikasi.class);
+    }
+
+    private boolean bolehKirim() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        return nm.areNotificationsEnabled() && !Peringatan.dibisukan(this);
+    }
+
+    private void sambungUlang() {
+        PackageManager pm = getPackageManager();
+        pm.setComponentEnabledSetting(layanan(), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(layanan(), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        NotificationListenerService.requestRebind(layanan());
+        Toast.makeText(this, "Menyambungkan. Tunggu beberapa detik.", Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -75,27 +121,31 @@ public class MainActivity extends Activity {
     }
 
     private boolean bolehBaca() {
-        ComponentName layanan = new ComponentName(this, PembacaNotifikasi.class);
-        if (Build.VERSION.SDK_INT >= 27) return getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(layanan);
+        if (Build.VERSION.SDK_INT >= 27) return getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(layanan());
         String aktif = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
-        return aktif != null && aktif.contains(layanan.flattenToString());
+        return aktif != null && aktif.contains(layanan().flattenToString());
     }
 
     private void gambarStatus() {
         status.removeAllViews();
         boolean baca = bolehBaca();
-        boolean kirim = getSystemService(NotificationManager.class).areNotificationsEnabled();
-        boolean aktif = baca && kirim;
+        boolean kirim = bolehKirim();
+        boolean putus = baca && kirim && !Diagnosa.tersambung;
+        boolean aktif = baca && kirim && !putus;
+        keadaan = keadaanKini();
 
         LinearLayout k = Ui.kolom(this);
         int p = Ui.dp(this, 18);
         k.setPadding(p, p, p, p);
-        k.setBackground(Ui.kotak(this, aktif ? Ui.HIJAU : Ui.BIRU, 0));
-        Ui.pasang(k, Ui.teks(this, aktif ? "Penjagaan aktif" : "Penjagaan belum aktif", 24, Ui.PUTIH, true), 0);
+        k.setBackground(Ui.kotak(this, aktif ? Ui.HIJAU : putus ? Ui.KUNING : Ui.BIRU, 0));
+        Ui.pasang(k, Ui.teks(this, aktif ? "Penjagaan aktif" : putus ? "Izin ada, tapi belum tersambung" : "Penjagaan belum aktif", 24, Ui.PUTIH, true), 0);
         Ui.pasang(k, Ui.teks(this, aktif
                 ? "Chat baru di WhatsApp, Telegram, dan SMS dicek otomatis dari notifikasinya."
+                : putus ? "Android belum menyalakan pembaca notifikasinya. Tunggu beberapa detik, atau tekan Sambungkan ulang."
                 : "Selesaikan langkah di bawah supaya chat baru dicek otomatis.", 16, Ui.PUTIH, false), 4);
+        if (baca) Ui.pasang(k, Ui.teks(this, Diagnosa.ringkas(this), 15, Ui.PUTIH, true), 12);
         Ui.pasang(status, k, 0);
+        if (putus) Ui.pasang(status, Ui.tombol(this, "Sambungkan ulang", true, v -> sambungUlang()), 12);
 
         if (!kirim) Ui.pasang(status, Ui.tombol(this, "Izinkan menampilkan peringatan", true, v -> mintaKirim()), 12);
         if (!baca) {
