@@ -18,7 +18,7 @@ Prototype Android yang membaca notifikasi WhatsApp, Telegram, dan SMS, menilai r
 ## Privasi
 
 - Aplikasi tidak meminta izin internet.
-- Isi pesan dan nama pengirim tidak disimpan. Riwayat hanya berisi waktu, aplikasi, tingkat risiko, dan tanda.
+- Isi pesan dan nama pengirim tidak disimpan. Riwayat hanya berisi waktu, aplikasi, tingkat risiko, dan tanda. Status pembaca notifikasi hanya mencatat waktu, aplikasi, dan hasil penilaian terakhir.
 
 ## Hasil awal mesin aturan
 
