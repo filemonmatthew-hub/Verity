@@ -20,19 +20,12 @@ Prototype Android yang membaca notifikasi WhatsApp, Telegram, dan SMS, menilai r
 - Aplikasi tidak meminta izin internet.
 - Isi pesan dan nama pengirim tidak disimpan. Riwayat hanya berisi waktu, aplikasi, tingkat risiko, dan tanda. Status pembaca notifikasi hanya mencatat waktu, aplikasi, dan hasil penilaian terakhir.
 
-## Hasil awal mesin aturan
+## Hasil
 
-Peringatan muncul mulai skor 40 dari 100.
-
-| Data uji | Penipuan terdeteksi | Salah tuduh |
-| --- | --- | --- |
-| Setengah dataset SMS publik, tidak dipakai menyetel aturan | 102 dari 168 (61%) | 2 dari 398 (0,5%) |
-| Pesan modus baru buatan sendiri (`tes/uji_modus_baru.tsv`) | 5 dari 12 | 0 dari 12 |
-
-Dataset: [ksnugroho/klasifikasi-spam-sms](https://github.com/ksnugroho/klasifikasi-spam-sms), 1.132 pesan setelah duplikat dibuang. Contoh SMS di dalamnya banyak berasal dari sekitar 2011 sampai 2016, dan label penipuannya juga memuat iklan toko. Angka ini hanya titik awal, bukan bukti kinerja di chat WhatsApp masa kini.
+Penilaian memakai aturan dan model kecil hasil latihan. Di pesan penipuan asli 2022 sampai 2026, 32 dari 56 terdeteksi (57%), dengan 3 salah tuduh dari 48 pesan lain. Rincian, sumber data, dan lisensinya ada di [latih/README.md](latih/README.md).
 
 ## Batas prototype
 
 - Hanya teks yang tampil di notifikasi. Chat yang sedang dibuka, dibisukan, atau disembunyikan isinya tidak dinilai.
 - Belum ada pengecekan telepon.
-- Mesinnya masih aturan, di `Detektor.java`. Model IndoBERT ringan nanti menggantikan isi fungsi `nilai()`.
+- Hampir separuh penipuan modern di data ujian masih lolos. Chat tanpa peringatan belum tentu aman.

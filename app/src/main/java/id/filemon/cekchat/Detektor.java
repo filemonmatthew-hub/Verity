@@ -13,14 +13,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Penilai risiko pesan berbasis aturan. Tidak memakai API Android, jadi bisa dites di komputer.
- * Nanti cukup ganti isi nilai() dengan model IndoBERT ringan; bagian lain aplikasi tidak berubah.
+ * Penilai risiko pesan: aturan memberi alasan, model hasil latihan menangkap pola yang tidak tertulis di aturan.
+ * Tidak memakai API Android, jadi bisa dites di komputer.
  */
 public final class Detektor {
 
     public enum Tingkat { AMAN, HATI_HATI, BAHAYA }
 
-    /** Enam tanda penipuan, sama dengan label yang diusulkan untuk dataset. */
+    /** Enam tanda pertama sama dengan label yang diusulkan untuk dataset. */
     public enum Tanda {
         DATA("Meminta data rahasia",
                 "Pesan ini meminta kode OTP, PIN, atau data pribadi. Pihak resmi tidak memintanya lewat chat."),
@@ -33,7 +33,10 @@ public final class Detektor {
         TAUTAN("Tautan atau file berisiko",
                 "Ada tautan yang tidak jelas pemiliknya, atau file APK yang bisa mengambil alih HP."),
         IMING("Janji hadiah atau untung",
-                "Ada janji hadiah, komisi, pinjaman, atau untung besar yang terlalu mudah.");
+                "Ada janji hadiah, komisi, pinjaman, atau untung besar yang terlalu mudah."),
+        /** Bukan label dataset. Dipakai saat model curiga tetapi aturan tidak menemukan tanda yang jelas. */
+        MIRIP("Mirip pesan penipuan",
+                "Susunan katanya mirip contoh penipuan yang dipelajari aplikasi, walau tidak ada tanda khusus yang menonjol.");
 
         public final String judul;
         public final String alasan;
@@ -131,7 +134,22 @@ public final class Detektor {
 
     private Detektor() { }
 
-    public static Hasil nilai(CharSequence pesan) {
+    /** Aturan dan model digabung. Ambangnya dipilih dari validasi silang, bukan dari data ujian. */
+    public static Hasil nilai(CharSequence pesan, Model model) {
+        Hasil aturan = nilaiAturan(pesan);
+        if (model == null || pesan == null) return aturan;
+        double p = model.peluang(untukModel(pesan));
+        int skor = aturan.skor;
+        boolean adaTanda = !aturan.tanda.isEmpty();
+        if (p >= 0.85) skor = Math.max(skor, adaTanda ? 72 : 55);
+        else if (p >= 0.7 || p >= 0.5 && adaTanda) skor = Math.max(skor, 45);
+        EnumSet<Tanda> tanda = EnumSet.noneOf(Tanda.class);
+        tanda.addAll(aturan.tanda);
+        if (tanda.isEmpty() && skor >= BATAS_HATI) tanda.add(Tanda.MIRIP);
+        return new Hasil(skor, tanda);
+    }
+
+    public static Hasil nilaiAturan(CharSequence pesan) {
         EnumSet<Tanda> tanda = EnumSet.noneOf(Tanda.class);
         if (pesan == null) return new Hasil(0, tanda);
         String mentah = pesan.length() > MAKS_HURUF ? pesan.subSequence(0, MAKS_HURUF).toString() : pesan.toString();
@@ -207,6 +225,19 @@ public final class Detektor {
             tertinggi = Math.max(tertinggi, nilai);
         }
         return tertinggi;
+    }
+
+    /** Teks yang dibaca model: tautan diganti jenisnya, singkatan dibuka. */
+    public static String untukModel(CharSequence pesan) {
+        String kecil = bersih(pesan.length() > MAKS_HURUF ? pesan.subSequence(0, MAKS_HURUF).toString() : pesan.toString());
+        Matcher m = URL.matcher(kecil);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) {
+            int n = nilaiTautan(m.group());
+            m.appendReplacement(b, n == 0 ? " tautanresmi " : n >= 25 ? " tautangratisan " : n == 15 ? " tautanpendek " : " tautanlain ");
+        }
+        m.appendTail(b);
+        return normal(b.toString());
     }
 
     /** Huruf kecil, bentuk Unicode disamakan, karakter tak terlihat dibuang. */
