@@ -1,0 +1,5 @@
+// Pengirim notifikasi tiruan untuk emulator. Bukan WhatsApp dan tidak dibagikan.
+plugins { id "com.android.application" }
+android { namespace "uji"; compileSdk 34
+  defaultConfig { applicationId "com.whatsapp"; minSdk 28; targetSdk 34; versionCode 1; versionName "uji" }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }
