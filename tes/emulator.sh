@@ -29,6 +29,8 @@ uji "chat biasa" normal 0 "besok kuliah jam 7 ya"
 uji "penipuan, nama ada" normal 1 "Mah ini aku, hp ku rusak. Ini nomor baru aku ya. Bisa transfer 2jt dulu? urgent"
 uji "penipuan, nama kosong" tanpanama 1 "Paket anda tertahan, cek LIHAT-RESI.apk"
 uji "hanya ringkasan" ringkasan 1 "Undangan nikah digital.apk tolong dibuka"
+uji "hadiah pendek" normal 1 "selamat anda menang hadiah 100 juta"
+uji "obrolan patungan" normal 0 "bro patungan futsal 35rb ya, transfer nanti aja"
 uji "balasan sendiri" sendiri 0 "Surat Tilang.apk"
 adb shell cmd notification disallow_listener $P/$P.PembacaNotifikasi; sleep 2
 adb shell "am start -W -n com.whatsapp/uji.Kirim --es mode normal --es teks 'Slot gacor maxwin depo 10rb'" >/dev/null; sleep 2; a=$(jumlah)
