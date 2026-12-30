@@ -16,7 +16,7 @@ final class Penilai {
             try {
                 model = new Model(c.getAssets().open("model.bin"));
             } catch (IOException e) {
-                android.util.Log.w("CekChat", "Model tidak termuat, memakai aturan saja");
+                android.util.Log.w("Verity", "Model tidak termuat, memakai aturan saja");
             }
         }
         return Detektor.nilai(pesan, model);

@@ -79,7 +79,7 @@ public class PembacaNotifikasi extends NotificationListenerService {
         } catch (RuntimeException e) {
             // Isi notifikasi dibuat aplikasi lain. Bentuk yang tak terduga dilewati, tanpa mencatat isinya.
             Diagnosa.catat(this, aplikasi, "gagal dibaca (" + e.getClass().getSimpleName() + ")", 0);
-            android.util.Log.w("CekChat", "Notifikasi dilewati: " + e.getClass().getSimpleName());
+            android.util.Log.w("Verity", "Notifikasi dilewati: " + e.getClass().getSimpleName());
         }
     }
 

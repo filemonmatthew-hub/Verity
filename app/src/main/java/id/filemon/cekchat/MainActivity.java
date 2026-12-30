@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle s) {
         super.onCreate(s);
         LinearLayout l = Ui.layar(this);
-        Ui.pasang(l, Ui.teks(this, "Cek Chat", 30, Ui.TINTA, true), 0);
+        Ui.pasang(l, Ui.teks(this, "Verity", 30, Ui.TINTA, true), 0);
 
         status = Ui.kolom(this);
         Ui.pasang(l, status, 16);
@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
         if (!baca) {
             Ui.pasang(status, Ui.tombol(this, "Izinkan membaca notifikasi", true, v -> bukaAksesNotifikasi()), 12);
             if (Build.VERSION.SDK_INT >= 33) {
-                Ui.pasang(status, Ui.teks(this, "Kalau tombol Cek Chat abu-abu atau ditolak: buka Info aplikasi, tekan titik tiga di kanan atas, "
+                Ui.pasang(status, Ui.teks(this, "Kalau tombol Verity abu-abu atau ditolak: buka Info aplikasi, tekan titik tiga di kanan atas, "
                         + "pilih \"Izinkan setelan terbatas\", lalu coba lagi.", 15, Ui.REDUP, false), 12);
                 Ui.pasang(status, Ui.tombol(this, "Buka Info aplikasi", false, v -> buka(new Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)))), 10);
@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
     private void bukaAksesNotifikasi() {
         new AlertDialog.Builder(this)
                 .setTitle("Kenapa perlu izin ini?")
-                .setMessage("Android akan memberi Cek Chat akses ke semua notifikasi di HP ini. Cek Chat hanya menilai notifikasi WhatsApp, "
+                .setMessage("Android akan memberi Verity akses ke semua notifikasi di HP ini. Verity hanya menilai notifikasi WhatsApp, "
                         + "Telegram, dan SMS. Isinya tidak disimpan, dan aplikasi ini tidak punya akses internet.")
                 .setPositiveButton("Buka setelan", (d, w) -> buka(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
                 .setNegativeButton("Nanti saja", null)
