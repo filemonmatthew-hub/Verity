@@ -20,11 +20,24 @@ jobs:
           java -cp out id.filemon.cekchat.TesSorotan
           java -cp out id.filemon.cekchat.TesBelajar
       - name: Buat APK
+        env:
+          KUNCI: ${{ secrets.VERITY_KEYSTORE_B64 }}
+          VERITY_KEYSTORE_PASS: ${{ secrets.VERITY_KEYSTORE_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          mkdir -p hasil
+          if [ -n "$KUNCI" ]; then
+            export VERITY_KEYSTORE="$RUNNER_TEMP/verity.keystore"
+            printf '%s' "$KUNCI" | base64 -d > "$VERITY_KEYSTORE"
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk hasil/Verity.apk
+          else
+            echo "::warning::Secret kunci rilis belum diisi. Hasilnya hanya APK uji, jangan dibagikan."
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk hasil/Verity-uji.apk
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: verity-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: hasil/
           if-no-files-found: error

@@ -7,17 +7,21 @@ android {
         applicationId "id.filemon.cekchat"
         minSdk 26
         targetSdk 34
-        versionCode 5
-        versionName "0.5"
+        versionCode 6
+        versionName "0.5.1"
     }
-    signingConfigs {
-        // Kunci debug tetap, supaya versi baru bisa dipasang menimpa versi lama. Bukan untuk rilis.
-        debug {
-            storeFile file("debug.keystore")
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
+    // Kunci rilis tidak ada di repo. GitHub Actions mengambilnya dari secret, lihat README.
+    def kunci = System.getenv("VERITY_KEYSTORE")
+    if (kunci) {
+        signingConfigs {
+            rilis {
+                storeFile file(kunci)
+                storePassword System.getenv("VERITY_KEYSTORE_PASS")
+                keyAlias "verity"
+                keyPassword System.getenv("VERITY_KEYSTORE_PASS")
+            }
         }
+        buildTypes.release.signingConfig signingConfigs.rilis
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

@@ -2,7 +2,7 @@
 
 Aplikasi Android yang membaca notifikasi chat masuk, menilai risiko penipuannya di dalam HP, lalu memberi peringatan beserta alasannya. Masih prototype. Perlu Android 8.0 atau lebih baru.
 
-Sebelumnya bernama Cek Chat. Nama paket Android tetap `id.filemon.cekchat` supaya versi baru bisa dipasang menimpa versi lama.
+Sebelumnya bernama Cek Chat. Nama paket Android tetap `id.filemon.cekchat`.
 
 **Coba di browser:** [demo Verity](https://www.filemon-portofolio.my.id/demos/verity.html)
 
@@ -16,15 +16,18 @@ Sebelumnya bernama Cek Chat. Nama paket Android tetap `id.filemon.cekchat` supay
 
 ## Membuat APK
 
-**Lewat GitHub:** buka tab **Actions**, pilih **Buat APK**, tunggu selesai, lalu unduh `verity-apk`. Hasilnya berupa ZIP berisi `app-debug.apk`.
+**Lewat GitHub:** buka tab **Actions**, pilih **Buat APK**, tunggu selesai, lalu unduh `verity-apk`. Hasilnya berupa ZIP berisi `Verity.apk`. Tanpa kunci rilis, isinya `Verity-uji.apk` yang hanya untuk mencoba.
+
+**Kunci rilis** tidak disimpan di repo ini. Isi dua secret di **Settings > Secrets and variables > Actions**: `VERITY_KEYSTORE_B64` (berkas kunci dalam base64) dan `VERITY_KEYSTORE_PASS` (kata sandinya). Kunci di riwayat repo versi 0.5 ke bawah bersifat publik dan tidak dipakai lagi.
 
 **Lewat Android Studio:** buka folder ini, tunggu sinkronisasi, lalu tekan Run.
 
 ## Memasang
 
-1. Pasang `app-debug.apk` dan buka Verity.
-2. Ikuti dua langkah izin di layar pertama.
-3. Di Android 13 ke atas, izin membaca notifikasi bisa ditolak karena APK dipasang dari luar Play Store. Buka Info aplikasi, tekan titik tiga, pilih **Izinkan setelan terbatas**, lalu ulangi.
+1. Kalau Verity 0.5 atau yang lebih lama masih terpasang, ekspor dulu data belajarnya, lalu hapus aplikasinya. Kuncinya berganti, jadi versi baru tidak bisa menimpa versi lama.
+1. Pasang `Verity.apk` dan buka Verity.
+1. Ikuti dua langkah izin di layar pertama.
+1. Di Android 13 ke atas, izin membaca notifikasi bisa ditolak karena APK dipasang dari luar Play Store. Buka Info aplikasi, tekan titik tiga, pilih **Izinkan setelan terbatas**, lalu ulangi.
 
 ## Privasi
 

@@ -9,3 +9,5 @@ demo/node_modules/
 demo/t/
 local.properties
 out/
+*.keystore
+*.jks
