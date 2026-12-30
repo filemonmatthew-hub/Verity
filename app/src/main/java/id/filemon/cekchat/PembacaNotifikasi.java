@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** Menerima notifikasi chat dari Android, menilainya di memori, lalu melupakannya. */
+/** Menerima notifikasi chat dari Android dan menilainya di memori. Hanya yang mencurigakan yang masuk riwayat. */
 public class PembacaNotifikasi extends NotificationListenerService {
 
     static final Map<String, String> APLIKASI = new HashMap<>();
@@ -90,7 +90,8 @@ public class PembacaNotifikasi extends NotificationListenerService {
 
     private void periksa(StatusBarNotification sbn, String aplikasi, Bundle isi, boolean ringkasan) {
         String pengirim = teks(isi.getCharSequence(Notification.EXTRA_TITLE));
-        String terakhir = null, gabungan = null;
+        String terakhir = null, gabungan = null, dinilai, nomor = "";
+        String grup = isi.getBoolean("android.isGroupConversation") ? teks(isi.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)) : "";
         long waktu = 0;
 
         Parcelable[] pesan = isi.getParcelableArray(Notification.EXTRA_MESSAGES);
@@ -101,6 +102,7 @@ public class PembacaNotifikasi extends NotificationListenerService {
             // sebagian chat pribadi hanya menaruh namanya di judul.
             if (oleh.isEmpty() && !akhir.containsKey("sender_person")) return;
             if (!oleh.isEmpty()) pengirim = oleh;
+            nomor = nomor(akhir.getParcelable("sender_person"));
             waktu = akhir.getLong("time");
             terakhir = teks(akhir.getCharSequence("text"));
             StringBuilder b = new StringBuilder(terakhir);
@@ -126,16 +128,24 @@ public class PembacaNotifikasi extends NotificationListenerService {
         if (sudahLewat(terakhir, ringkasan)) return;
 
         Detektor.Hasil h = Penilai.nilai(this, terakhir);
+        dinilai = terakhir;
         if (h.tingkat == Detektor.Tingkat.AMAN && !gabungan.equals(terakhir)) {
             // Penipu sering memecah pesannya: "Mah ini aku", "nomor baru", "transfer dulu ya".
             h = Penilai.nilai(this, gabungan);
+            dinilai = gabungan;
         }
         Diagnosa.hitung(this);
-        String dari = Setelan.sidik(this, aplikasi, pengirim);
+        Riwayat.Asal x = new Riwayat.Asal();
+        x.aplikasi = aplikasi;
+        x.pengirim = pengirim;
+        x.nomor = nomor;
+        x.grup = grup.equals(pengirim) ? "" : grup;
+        x.pesan = dinilai;
+        x.dari = Setelan.sidik(this, aplikasi, pengirim);
         // Pengirim yang dipercaya hanya diperingatkan bila tandanya kuat, karena akunnya bisa saja dibajak.
-        boolean diam = h.tingkat == Detektor.Tingkat.HATI_HATI && Setelan.dipercaya(this, dari);
+        boolean diam = h.tingkat == Detektor.Tingkat.HATI_HATI && Setelan.dipercaya(this, x.dari);
         Diagnosa.catat(this, aplikasi, diam ? "pengirim tepercaya" : h.tingkat == Detektor.Tingkat.AMAN ? "tidak ada tanda penipuan" : "mencurigakan, peringatan dikirim", sbn.getPostTime());
-        if (!diam) Peringatan.tampilkan(this, aplikasi, pengirim, dari, h);
+        if (!diam) Peringatan.tampilkan(this, x, h);
     }
 
     private boolean sudahLewat(String teks, boolean ringkasan) {
@@ -153,6 +163,13 @@ public class PembacaNotifikasi extends NotificationListenerService {
         if (teksRingkasan.containsKey(utuh)) return true;
         teksChat.put(utuh, kini);
         return false;
+    }
+
+    /** Nomor telepon, bila aplikasi chat menyertakannya di data pengirim. */
+    private static String nomor(Object orang) {
+        if (android.os.Build.VERSION.SDK_INT < 28 || !(orang instanceof android.app.Person)) return "";
+        String u = ((android.app.Person) orang).getUri();
+        return u != null && u.startsWith("tel:") ? android.net.Uri.decode(u.substring(4)) : "";
     }
 
     private static String teks(CharSequence s) {

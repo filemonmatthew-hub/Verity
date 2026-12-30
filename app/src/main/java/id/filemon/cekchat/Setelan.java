@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Pilihan pengguna. Pengirim tepercaya disimpan sebagai sidik acak, bukan nama atau nomornya. */
+/** Pilihan pengguna. Pengirim tepercaya disimpan sebagai sidik acak. */
 final class Setelan {
     /** Nama aplikasi dan apakah dipantau sejak awal. */
     static final Map<String, Boolean> PILIHAN = new LinkedHashMap<>();
@@ -48,6 +48,16 @@ final class Setelan {
 
     static void waspada(Context c, boolean ya) {
         pref(c).edit().putBoolean("waspada", ya).apply();
+    }
+
+    /** Simpan pengirim dan isi chat yang mencurigakan di riwayat. */
+    static boolean simpanChat(Context c) {
+        return pref(c).getBoolean("simpan_chat", true);
+    }
+
+    static void simpanChat(Context c, boolean ya) {
+        pref(c).edit().putBoolean("simpan_chat", ya).apply();
+        if (!ya) Riwayat.lupakanIsi(c);
     }
 
     static synchronized String sidik(Context c, String aplikasi, String pengirim) {

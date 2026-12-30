@@ -14,7 +14,6 @@ import android.text.style.CharacterStyle;
 import android.text.style.UpdateAppearance;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -210,8 +209,44 @@ final class Ui {
         }
     }
 
-    static void kosongkan(ViewGroup v) {
-        v.removeAllViews();
+    /** Satu pengirim di riwayat: siapa, isi chatnya, lalu penilaiannya. */
+    static View barisRiwayat(Context c, List<Riwayat.Catatan> chat, View.OnClickListener aksi) {
+        Riwayat.Catatan k = chat.get(0);
+        boolean salah = k.tanggapan == Riwayat.SALAH;
+        LinearLayout b = new LinearLayout(c), t = kolom(c);
+        tepi(b, 16, 15, 10, 15);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout atas = baris(c);
+        TextView nama = teks(c, nama(k), 18, salah ? R.color.redup : R.color.tinta, 700);
+        nama.setMaxLines(2);
+        atas.addView(nama, new LinearLayout.LayoutParams(0, -2, 1));
+        t.addView(atas);
+        if (!k.pesan.isEmpty()) {
+            TextView p = teks(c, k.pesan.replace('\n', ' '), 16, R.color.redup, 400);
+            p.setMaxLines(2);
+            p.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            pasang(t, p, 2);
+        }
+        pasang(t, teks(c, salah ? "Ditandai bukan penipuan" : judul(k.tingkat), 16, salah ? R.color.redup : warna(k.tingkat), 700), 4);
+        String ket = k.aplikasi + (k.grup.isEmpty() ? "" : ", grup " + k.grup) + ", " + MainActivity.waktu(k.id);
+        if (chat.size() > 1) ket += ". " + chat.size() + " chat mencurigakan";
+        pasang(t, teks(c, ket, 15, R.color.redup, 400), 1);
+        b.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        b.addView(ikon(c, R.drawable.ic_lanjut, R.color.redup, 24));
+        b.setBackground(riak(c, new ColorDrawable(0), 0));
+        b.setOnClickListener(aksi);
+        return b;
+    }
+
+    static String nama(Riwayat.Catatan k) {
+        return !k.pengirim.isEmpty() ? k.pengirim : !k.nomor.isEmpty() ? k.nomor : "Pengirim tidak dicatat";
+    }
+
+    static LinearLayout kartu(Context c) {
+        LinearLayout d = kolom(c);
+        d.setBackground(kotak(c, w(c, R.color.muka), 0, 14));
+        d.setClipToOutline(true);
+        return d;
     }
 
     /** Garis bawah kuning tebal pada bagian pesan yang membuat Verity curiga. */

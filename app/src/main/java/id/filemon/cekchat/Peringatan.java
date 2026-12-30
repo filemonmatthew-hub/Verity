@@ -19,9 +19,9 @@ final class Peringatan {
         return k != null && k.getImportance() == NotificationManager.IMPORTANCE_NONE;
     }
 
-    static void tampilkan(Context c, String aplikasi, String pengirim, String dari, Detektor.Hasil h) {
+    static void tampilkan(Context c, Riwayat.Asal x, Detektor.Hasil h) {
         if (h.tingkat == Detektor.Tingkat.AMAN) return;
-        long id = Riwayat.tambah(c, aplikasi, dari, h);
+        long id = Riwayat.tambah(c, x, h);
 
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel kanal = new NotificationChannel(KANAL, "Peringatan penipuan", NotificationManager.IMPORTANCE_HIGH);
@@ -33,7 +33,7 @@ final class Peringatan {
             if (alasan.length() > 0) alasan.append('\n');
             alasan.append("• ").append(t.judul);
         }
-        String nama = pengirim == null || pengirim.isEmpty() ? aplikasi : pengirim + " (" + aplikasi + ")";
+        String nama = (x.pengirim.isEmpty() ? x.aplikasi : x.pengirim + " (" + x.aplikasi + ")") + (x.grup.isEmpty() ? "" : " di grup " + x.grup);
         boolean bahaya = h.tingkat == Detektor.Tingkat.BAHAYA;
 
         Intent buka = new Intent(c, DetailActivity.class).putExtra(DetailActivity.ID, id)

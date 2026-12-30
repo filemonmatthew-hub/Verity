@@ -21,16 +21,14 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.List;
-import java.util.Map;
 
 public class MainActivity extends Activity {
     private static final String CONTOH = "Mah ini aku, hp ku rusak. Ini nomor baru aku ya. Bisa transfer 2jt dulu? urgent";
-    private static final String[] NAMA = {"Beranda", "Periksa", "Kenali", "Setelan"};
-    private static final int[] IKON = {R.drawable.ic_beranda, R.drawable.ic_periksa, R.drawable.ic_kenali, R.drawable.ic_setelan};
+    private static final String[] NAMA = {"Beranda", "Riwayat", "Periksa", "Kenali"};
+    private static final int[] IKON = {R.drawable.ic_beranda, R.drawable.ic_riwayat, R.drawable.ic_periksa, R.drawable.ic_kenali};
 
     private int tab;
     private FrameLayout isi;
@@ -40,7 +38,7 @@ public class MainActivity extends Activity {
     private final Runnable pantau = new Runnable() {
         @Override
         public void run() {
-            if (tab == 0 && !keadaanKini().equals(keadaan)) gambar();
+            if (tab < 2 && !keadaanKini().equals(keadaan)) gambar();
             jam.postDelayed(this, 1500);
         }
     };
@@ -70,7 +68,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // Pesan yang sedang diketik di Periksa tidak boleh hilang saat pengguna kembali dari aplikasi chat.
-        if (tab != 1 || isi.getChildCount() == 0) gambar();
+        if (tab != 2 || isi.getChildCount() == 0) gambar();
         if (bolehBaca() && !Diagnosa.tersambung) NotificationListenerService.requestRebind(layanan());
         jam.postDelayed(pantau, 1500);
     }
@@ -95,7 +93,7 @@ public class MainActivity extends Activity {
 
     private void gambar() {
         int geser = isi.getChildCount() > 0 && isi.getChildAt(0) instanceof ScrollView ? isi.getChildAt(0).getScrollY() : 0;
-        ScrollView baru = tab == 0 ? beranda() : tab == 1 ? periksa() : tab == 2 ? kenali() : setelan();
+        ScrollView baru = tab == 0 ? beranda() : tab == 1 ? riwayat() : tab == 2 ? periksa() : kenali();
         isi.removeAllViews();
         isi.addView(baru, new FrameLayout.LayoutParams(-1, -1));
         if (geser > 0) baru.post(() -> baru.scrollTo(0, geser));
@@ -139,12 +137,19 @@ public class MainActivity extends Activity {
         LinearLayout semua = Ui.kolom(this);
         LinearLayout atas = Ui.kolom(this);
         atas.setBackgroundColor(Ui.w(this, R.color.petrol));
-        Ui.tepi(atas, 20, 20, 20, 28);
+        Ui.tepi(atas, 20, 10, 8, 28);
         LinearLayout merek = Ui.baris(this);
+        ImageView atur = Ui.ikon(this, R.drawable.ic_setelan, R.color.di_petrol, 48);
+        Ui.tepi(atur, 12, 12, 12, 12);
+        atur.setContentDescription("Setelan");
+        atur.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        atur.setBackground(Ui.riak(this, new android.graphics.drawable.ColorDrawable(0), 24));
+        atur.setOnClickListener(v -> startActivity(new Intent(this, SetelanActivity.class)));
         View titik = new View(this);
         titik.setBackground(Ui.kotak(this, Ui.w(this, R.color.kuning), 0, 2));
         TextView v0 = Ui.judul(this, "Verity", 20, R.color.di_petrol);
-        merek.addView(v0);
+        merek.addView(v0, new LinearLayout.LayoutParams(0, -2, 1));
+        merek.addView(atur);
         Ui.pasang(atas, merek, 0);
         Ui.pasang(atas, Ui.judul(this, aktif ? "Penjagaan aktif" : putus ? "Belum tersambung" : "Penjagaan belum aktif", 38, R.color.di_petrol), 28);
         LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 5));
@@ -163,7 +168,7 @@ public class MainActivity extends Activity {
         if (putus) Ui.pasang(l, Ui.tombol(this, "Sambungkan ulang", true, v -> sambungUlang()), 0);
         else if (!aktif) langkahAwal(l, kirim, baca);
         else {
-            Ui.pasang(l, Ui.tombol(this, "Periksa pesan sendiri", true, v -> pindah(1)), 0);
+            Ui.pasang(l, Ui.tombol(this, "Periksa pesan sendiri", true, v -> pindah(2)), 0);
         }
         riwayat(l, aktif);
         semua.addView(l);
@@ -184,7 +189,7 @@ public class MainActivity extends Activity {
 
     private void langkahAwal(LinearLayout l, boolean kirim, boolean baca) {
         langkahIzin(l, 1, "Izinkan menampilkan peringatan", "Supaya peringatannya muncul di layar.", kirim, !kirim, "Izinkan", v -> mintaKirim());
-        langkahIzin(l, 2, "Izinkan membaca notifikasi", "Verity menilai chat dari notifikasinya. Isinya tidak disimpan dan tidak dikirim ke mana pun.", baca, kirim && !baca, "Buka setelan", v -> bukaAksesNotifikasi());
+        langkahIzin(l, 2, "Izinkan membaca notifikasi", "Verity menilai chat dari notifikasinya. Hanya chat yang mencurigakan yang dicatat, di HP ini saja.", baca, kirim && !baca, "Buka setelan", v -> bukaAksesNotifikasi());
         if (kirim && !baca && Build.VERSION.SDK_INT >= 33) {
             Ui.pasang(l, Ui.teks(this, "Tombol Verity abu-abu atau ditolak? Buka Info aplikasi, tekan titik tiga di kanan atas, pilih \"Izinkan setelan terbatas\", lalu ulangi langkah 2.", 16, R.color.redup, 400), 18);
             Ui.pasang(l, Ui.tombol(this, "Buka Info aplikasi", false, v -> Saran.buka(this, new Intent(
@@ -216,40 +221,49 @@ public class MainActivity extends Activity {
     }
 
     private void riwayat(LinearLayout l, boolean aktif) {
-        List<Riwayat.Catatan> semua = Riwayat.semua(this);
+        List<List<Riwayat.Catatan>> semua = Riwayat.perPengirim(this);
         if (semua.isEmpty() && !aktif) return;
-        Ui.pasang(l, Ui.judul(this, "Peringatan terakhir", 22, R.color.tinta), 36);
+        Ui.pasang(l, Ui.judul(this, "Chat mencurigakan terakhir", 22, R.color.tinta), 36);
         if (semua.isEmpty()) {
-            Ui.pasang(l, Ui.teks(this, "Belum ada. Peringatan muncul di sini tanpa isi chatnya.", 17, R.color.redup, 400), 8);
+            Ui.pasang(l, Ui.teks(this, "Belum ada. Kalau ada, pengirim dan alasannya muncul di sini.", 17, R.color.redup, 400), 8);
             Ui.pasang(l, Ui.tautan(this, "Lihat contoh peringatan", v -> {
-                Peringatan.tampilkan(this, "Contoh", "", "", Detektor.nilaiAturan(CONTOH));
+                Riwayat.Asal x = new Riwayat.Asal();
+                x.aplikasi = "Contoh";
+                x.pengirim = "+62 812-0000-0000";
+                x.pesan = CONTOH;
+                Peringatan.tampilkan(this, x, Detektor.nilaiAturan(CONTOH));
                 gambar();
             }), 4);
             return;
         }
-        LinearLayout d = Ui.kolom(this);
-        d.setBackground(Ui.kotak(this, Ui.w(this, R.color.muka), 0, 14));
-        d.setClipToOutline(true);
-        for (int i = 0; i < Math.min(15, semua.size()); i++) {
-            Riwayat.Catatan k = semua.get(i);
+        Ui.pasang(l, daftarChat(semua, 3), 14);
+        if (semua.size() > 3) Ui.pasang(l, Ui.tautan(this, "Lihat semua riwayat", v -> pindah(1)), 6);
+    }
+
+    private View daftarChat(List<List<Riwayat.Catatan>> semua, int maks) {
+        LinearLayout d = Ui.kartu(this);
+        for (int i = 0; i < Math.min(maks, semua.size()); i++) {
+            long id = semua.get(i).get(0).id;
             if (i > 0) d.addView(Ui.garis(this));
-            LinearLayout b = Ui.baris(this), t = Ui.kolom(this);
-            Ui.tepi(b, 16, 14, 10, 14);
-            boolean salah = k.tanggapan == Riwayat.SALAH;
-            t.addView(Ui.teks(this, k.tanda.isEmpty() ? Ui.judul(k.tingkat) : k.tanda.get(0).judul, 18, salah ? R.color.redup : R.color.tinta, 700));
-            Ui.pasang(t, Ui.teks(this, salah ? "Ditandai bukan penipuan" : k.tingkat == Detektor.Tingkat.BAHAYA ? "Kemungkinan besar penipuan" : "Mencurigakan", 16, salah ? R.color.redup : Ui.warna(k.tingkat), 600), 1);
-            Ui.pasang(t, Ui.teks(this, k.aplikasi + ", " + waktu(k.id), 15, R.color.redup, 400), 1);
-            b.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-            b.addView(Ui.ikon(this, R.drawable.ic_lanjut, R.color.redup, 24));
-            b.setBackground(Ui.riak(this, new android.graphics.drawable.ColorDrawable(0), 0));
-            b.setOnClickListener(v -> startActivity(new Intent(this, DetailActivity.class).putExtra(DetailActivity.ID, k.id)));
-            d.addView(b);
+            d.addView(Ui.barisRiwayat(this, semua.get(i), v -> startActivity(new Intent(this, DetailActivity.class).putExtra(DetailActivity.ID, id))));
         }
-        Ui.pasang(l, d, 14);
-        Ui.pasang(l, Ui.tautan(this, "Hapus riwayat", v -> new AlertDialog.Builder(this).setTitle("Hapus semua riwayat?")
-                .setMessage("Daftar peringatan di HP ini akan dihapus dan tidak bisa dikembalikan.")
+        return d;
+    }
+
+    // Riwayat
+
+    private ScrollView riwayat() {
+        keadaan = keadaanKini();
+        List<List<Riwayat.Catatan>> semua = Riwayat.perPengirim(this);
+        LinearLayout l = berjudul("Riwayat", semua.isEmpty() ? "Belum ada chat yang mencurigakan. Kalau ada, kamu bisa melihat siapa pengirimnya, isi chatnya, dan alasannya di sini."
+                : "Siapa saja yang mengirim chat mencurigakan. Tersimpan 30 hari di HP ini.");
+        if (semua.isEmpty()) return Ui.gulir(this, l);
+        Ui.pasang(l, daftarChat(semua, 200), 22);
+        Ui.pasang(l, Ui.tautan(this, "Hapus semua riwayat", v -> new AlertDialog.Builder(this).setTitle("Hapus semua riwayat?")
+                .setMessage("Catatan chat mencurigakan di Verity akan dihapus dan tidak bisa dikembalikan. Chat aslinya tidak ikut terhapus.")
                 .setPositiveButton("Hapus riwayat", (x, y) -> { Riwayat.hapus(this); gambar(); })
-                .setNegativeButton("Batal", null).show()), 8);
+                .setNegativeButton("Batal", null).show()), 10);
+        return Ui.gulir(this, l);
     }
 
     // Periksa
@@ -266,9 +280,7 @@ public class MainActivity extends Activity {
 
     private ScrollView kenali() {
         LinearLayout l = berjudul("Kenali modusnya", "Tekan salah satu untuk melihat contoh dan cara menghadapinya.");
-        LinearLayout d = Ui.kolom(this);
-        d.setBackground(Ui.kotak(this, Ui.w(this, R.color.muka), 0, 14));
-        d.setClipToOutline(true);
+        LinearLayout d = Ui.kartu(this);
         for (int i = 0; i < Modus.SEMUA.length; i++) {
             Modus m = Modus.SEMUA[i];
             if (i > 0) d.addView(Ui.garis(this));
@@ -305,56 +317,6 @@ public class MainActivity extends Activity {
         Ui.pasang(l, d, 22);
         Saran.telanjur(this, l);
         return Ui.gulir(this, l);
-    }
-
-    // Setelan
-
-    private ScrollView setelan() {
-        LinearLayout l = berjudul("Setelan", null);
-        Ui.pasang(l, Ui.judul(this, "Aplikasi yang diperiksa", 22, R.color.tinta), 24);
-        for (Map.Entry<String, Boolean> e : Setelan.PILIHAN.entrySet()) {
-            Ui.pasang(l, sakelar(e.getKey(), e.getValue() ? null : "Belum diuji di aplikasi aslinya", Setelan.dipantau(this, e.getKey()), x -> Setelan.pantau(this, e.getKey(), x)), 4);
-        }
-        Ui.pasang(l, Ui.judul(this, "Kepekaan", 22, R.color.tinta), 30);
-        Ui.pasang(l, sakelar("Lebih waspada", "Lebih banyak penipuan yang ketahuan, tapi salah tuduhnya juga bertambah. Cocok untuk HP orang tua.", Setelan.waspada(this), x -> Setelan.waspada(this, x)), 4);
-
-        int n = Setelan.percaya(this).size();
-        Ui.pasang(l, Ui.judul(this, "Pengirim tepercaya", 22, R.color.tinta), 30);
-        Ui.pasang(l, Ui.teks(this, n == 0 ? "Belum ada. Kamu bisa menambahkannya dari peringatan yang salah tuduh." : n + " pengirim. Nama dan nomornya tidak disimpan, jadi daftarnya hanya bisa dikosongkan sekaligus.", 17, R.color.redup, 400), 6);
-        if (n > 0) Ui.pasang(l, Ui.tautan(this, "Kosongkan daftar", v -> { Setelan.lupakanPercaya(this); gambar(); }), 4);
-
-        Ui.pasang(l, Ui.judul(this, "Privasi", 22, R.color.tinta), 30);
-        Ui.pasang(l, Ui.teks(this, "Verity tidak punya izin internet, jadi isi chat tidak bisa keluar dari HP ini lewat Verity. Yang disimpan hanya waktu, nama aplikasi, dan tanda yang ditemukan.", 17, R.color.redup, 400), 6);
-        Ui.pasang(l, Ui.judul(this, "Batasnya", 22, R.color.tinta), 30);
-        Ui.pasang(l, Ui.teks(this, "Verity masih prototype dan bisa salah. Chat tanpa peringatan belum tentu aman. Chat yang dibisukan atau sedang kamu buka tidak diperiksa.", 17, R.color.redup, 400), 6);
-        String versi = "";
-        try {
-            versi = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException ignored) { }
-        Ui.pasang(l, Ui.teks(this, "Versi " + versi, 16, R.color.redup, 600), 26);
-        return Ui.gulir(this, l);
-    }
-
-    private interface Pilih {
-        void jadi(boolean x);
-    }
-
-    private View sakelar(String j, String ket, boolean nyala, Pilih p) {
-        LinearLayout b = Ui.baris(this), t = Ui.kolom(this);
-        b.setMinimumHeight(Ui.dp(this, 56));
-        Ui.tepi(b, 0, 8, 0, 8);
-        t.addView(Ui.teks(this, j, 18, R.color.tinta, 600));
-        if (ket != null) Ui.pasang(t, Ui.teks(this, ket, 16, R.color.redup, 400), 1);
-        Switch s = new Switch(this);
-        s.setChecked(nyala);
-        s.setContentDescription(j);
-        s.setOnCheckedChangeListener((v, x) -> p.jadi(x));
-        b.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2);
-        q.leftMargin = Ui.dp(this, 16);
-        b.addView(s, q);
-        b.setOnClickListener(v -> s.toggle());
-        return b;
     }
 
     // Izin dan layanan
@@ -410,7 +372,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("Kenapa perlu izin ini?")
                 .setMessage("Android akan memberi Verity akses ke semua notifikasi di HP ini. Verity hanya menilai aplikasi chat yang kamu pilih. "
-                        + "Isinya tidak disimpan, dan Verity tidak punya akses internet.")
+                        + "Chat yang mencurigakan dicatat di HP ini supaya bisa kamu lihat lagi, dan Verity tidak punya akses internet.")
                 .setPositiveButton("Buka setelan", (d, w) -> Saran.buka(this, new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
                 .setNegativeButton("Nanti saja", null)
                 .show();

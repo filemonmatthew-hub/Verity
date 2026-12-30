@@ -44,11 +44,12 @@ UK=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); L=${UK%x*}; T=${UK#
 tab() { adb shell input tap $(( L * ($1 * 2 + 1) / 8 )) $(( T - $2 )); sleep 2; }
 buka() { adb shell am force-stop $P; adb shell cmd notification allow_listener $P/$P.PembacaNotifikasi; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; }
 bagi() { adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n $P/.PeriksaActivity" >/dev/null; sleep 3; }
-semua() { buka; foto $1_beranda; tab 1 190; foto $1_periksa; tab 2 190; foto $1_kenali; adb shell input tap $((L/2)) $((T*36/100)); sleep 1; foto $1_kenali_buka; tab 3 190; foto $1_setelan
+semua() { buka; foto $1_beranda; tab 1 190; foto $1_riwayat; tab 2 190; foto $1_periksa; tab 3 190; adb shell input tap $((L/2)) $((T*34/100)); sleep 1; foto $1_kenali
+  tab 0 190; adb shell input tap $((L - 90)) 190; sleep 2; foto $1_setelan; adb shell input keyevent BACK; sleep 1
   bagi 'Mah ini aku, hp ku rusak. Ini nomor baru aku ya. Bisa transfer 2jt dulu? urgent'; foto $1_hasil; adb shell input swipe 500 1700 500 500 300; sleep 1; foto $1_hasil2; adb shell input keyevent BACK; sleep 1; }
 semua terang
 bagi 'besok kuliah jam 7 ya'; foto terang_wajar; adb shell input keyevent BACK
-adb shell cmd statusbar expand-notifications; sleep 2; adb shell input tap $((L/2)) $((T*30/100)); sleep 3; foto terang_detail; adb shell input swipe 500 1700 500 400 300; sleep 1; foto terang_detail2
+adb shell cmd statusbar expand-notifications; sleep 2; adb shell input tap $((L/2)) $((T*30/100)); sleep 3; foto terang_detail; adb shell input swipe 500 1700 500 400 300; sleep 1; foto terang_detail2; adb shell input swipe 500 1700 500 200 200; sleep 1; foto terang_detail3
 adb shell cmd uimode night yes; sleep 2; semua gelap
 adb shell cmd uimode night no; adb shell settings put system font_scale 1.5; sleep 2; semua besar
 adb shell settings put system font_scale 1.0
