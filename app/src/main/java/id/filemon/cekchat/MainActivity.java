@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle s) {
         super.onCreate(s);
         if (s != null) tab = s.getInt("tab");
+        DataBelajar.belajar(this, null);
         LinearLayout akar = Ui.kolom(this);
         isi = new FrameLayout(this);
         akar.addView(isi, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -260,7 +261,7 @@ public class MainActivity extends Activity {
         if (semua.isEmpty()) return Ui.gulir(this, l);
         Ui.pasang(l, daftarChat(semua, 200), 22);
         Ui.pasang(l, Ui.tautan(this, "Hapus semua riwayat", v -> new AlertDialog.Builder(this).setTitle("Hapus semua riwayat?")
-                .setMessage("Catatan chat mencurigakan di Verity akan dihapus dan tidak bisa dikembalikan. Chat aslinya tidak ikut terhapus.")
+                .setMessage("Catatan chat mencurigakan akan dihapus dan tidak bisa dikembalikan. Chat aslinya dan data belajar tidak ikut terhapus.")
                 .setPositiveButton("Hapus riwayat", (x, y) -> { Riwayat.hapus(this); gambar(); })
                 .setNegativeButton("Batal", null).show()), 10);
         return Ui.gulir(this, l);

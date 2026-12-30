@@ -44,10 +44,15 @@ public class PembacaNotifikasi extends NotificationListenerService {
     /** Teks yang baru dinilai, supaya ringkasan dan isi chat yang sama tidak memicu dua peringatan. */
     private final Map<Integer, Long> teksRingkasan = new HashMap<>(), teksChat = new HashMap<>();
     private static final long SAMA_MS = 60 * 1000;
+    /** Peringatan yang dibuat dari ringkasan grup, supaya nama pengirimnya bisa dilengkapi. */
+    private final Map<Integer, Long> dariRingkasan = new HashMap<>();
+    /** Penilaian berjalan satu per satu di luar layar utama. */
+    private final java.util.concurrent.ExecutorService kerja = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     @Override
     public void onListenerConnected() {
         Diagnosa.tersambung = true;
+        Riwayat.buangLama(this);
         StatusBarNotification[] aktif;
         try {
             aktif = getActiveNotifications();
@@ -69,6 +74,7 @@ public class PembacaNotifikasi extends NotificationListenerService {
     @Override
     public void onDestroy() {
         Diagnosa.tersambung = false;
+        kerja.shutdown();
         super.onDestroy();
     }
 
@@ -79,9 +85,13 @@ public class PembacaNotifikasi extends NotificationListenerService {
         Notification n = sbn.getNotification();
         if (n == null || n.extras == null) return;
         if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) return;
+        if (!kerja.isShutdown()) kerja.execute(() -> aman(sbn, aplikasi, n));
+    }
+
+    private void aman(StatusBarNotification sbn, String aplikasi, Notification n) {
         try {
             periksa(sbn, aplikasi, n.extras, (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | StackOverflowError e) {
             // Isi notifikasi dibuat aplikasi lain. Bentuk yang tak terduga dilewati, tanpa mencatat isinya.
             Diagnosa.catat(this, aplikasi, "gagal dibaca (" + e.getClass().getSimpleName() + ")", 0);
             android.util.Log.w("Verity", "Notifikasi dilewati: " + e.getClass().getSimpleName());
@@ -94,6 +104,8 @@ public class PembacaNotifikasi extends NotificationListenerService {
         String grup = isi.getBoolean("android.isGroupConversation") ? teks(isi.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)) : "";
         long waktu = 0;
 
+        // Judul bisa berisi nama pemilik HP bila aplikasinya tidak menyertakan nama pengirim.
+        if (!pengirim.isEmpty() && pengirim.equals(teks(isi.getCharSequence("android.selfDisplayName")))) pengirim = "";
         Parcelable[] pesan = isi.getParcelableArray(Notification.EXTRA_MESSAGES);
         if (pesan != null && pesan.length > 0 && pesan[pesan.length - 1] instanceof Bundle) {
             Bundle akhir = (Bundle) pesan[pesan.length - 1];
@@ -125,7 +137,18 @@ public class PembacaNotifikasi extends NotificationListenerService {
 
         long sidik = 31L * (31L * sbn.getKey().hashCode() + terakhir.hashCode()) + waktu;
         if (!sudahDinilai.add(sidik)) return;
-        if (sudahLewat(terakhir, ringkasan)) return;
+
+        Riwayat.Asal x = new Riwayat.Asal();
+        x.aplikasi = aplikasi;
+        x.pengirim = pengirim;
+        x.nomor = nomor;
+        x.grup = grup.equals(pengirim) ? "" : grup;
+        x.dari = Setelan.sidik(this, aplikasi, pengirim);
+        if (sudahLewat(terakhir, ringkasan)) {
+            Long id = ringkasan ? null : dariRingkasan.remove(terakhir.hashCode());
+            if (id != null) Riwayat.lengkapi(this, id, x);
+            return;
+        }
 
         Detektor.Hasil h = Penilai.nilai(this, terakhir);
         dinilai = terakhir;
@@ -135,17 +158,17 @@ public class PembacaNotifikasi extends NotificationListenerService {
             dinilai = gabungan;
         }
         Diagnosa.hitung(this);
-        Riwayat.Asal x = new Riwayat.Asal();
-        x.aplikasi = aplikasi;
-        x.pengirim = pengirim;
-        x.nomor = nomor;
-        x.grup = grup.equals(pengirim) ? "" : grup;
         x.pesan = dinilai;
-        x.dari = Setelan.sidik(this, aplikasi, pengirim);
         // Pengirim yang dipercaya hanya diperingatkan bila tandanya kuat, karena akunnya bisa saja dibajak.
         boolean diam = h.tingkat == Detektor.Tingkat.HATI_HATI && Setelan.dipercaya(this, x.dari);
         Diagnosa.catat(this, aplikasi, diam ? "pengirim tepercaya" : h.tingkat == Detektor.Tingkat.AMAN ? "tidak ada tanda penipuan" : "mencurigakan, peringatan dikirim", sbn.getPostTime());
-        if (!diam) Peringatan.tampilkan(this, x, h);
+        if (diam) return;
+        long id = Peringatan.tampilkan(this, x, h);
+        if (ringkasan && id > 0) {
+            if (dariRingkasan.size() > 50) dariRingkasan.clear();
+            dariRingkasan.put(terakhir.hashCode(), id);
+            dariRingkasan.put(terakhir.replaceFirst("^[^:\\n]{1,40}: ", "").hashCode(), id);
+        }
     }
 
     private boolean sudahLewat(String teks, boolean ringkasan) {

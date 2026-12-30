@@ -15,9 +15,10 @@ jobs:
           java-version: 17
       - name: Tes mesin deteksi
         run: |
-          javac -encoding UTF-8 -d out app/src/main/java/id/filemon/cekchat/{Detektor,Model,Samaran,Sorotan}.java tes/*.java
+          javac -encoding UTF-8 -d out app/src/main/java/id/filemon/cekchat/{Detektor,Model,Samaran,Sorotan,Belajar,Csv}.java tes/*.java
           java -cp out TesDetektor
           java -cp out id.filemon.cekchat.TesSorotan
+          java -cp out id.filemon.cekchat.TesBelajar
       - name: Buat APK
         run: |
           chmod +x gradlew

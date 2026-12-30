@@ -3,11 +3,11 @@ import subprocess, sys, os, struct, collections, numpy as np
 from scipy.sparse import csr_matrix
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
-REPO = os.environ.get('REPO', '/home/claude/cek-chat')
+REPO = os.environ.get('REPO') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BERISIK = {'spamdam', 'spamhunter', 'imc25'}   # berlabel "spam", belum tentu penipuan
 BUATAN = {'gakkelewat_buatan', 'btcdroid_buatan', 'intentku_buatan', 'scamlens_buatan', 'chat_tulisan', 'resmi_tulisan'}
 BOBOT = collections.defaultdict(lambda: 1.0, {'ekaputra_judol': .3, 'yusufwdn_judol': .4, 'halowahyudi': .35, 'spamdam': .7, 'spamhunter': .7, 'stif': .5, 'komentar_emoji': .5,
-         'prdect': .3, 'intentku_buatan': .4, 'chat_tulisan': 4.0, 'resmi_tulisan': 1.0})
+         'prdect': .3, 'intentku_buatan': .4, 'chat_tulisan': 4.0, 'resmi_tulisan': 1.0, 'pengguna': 3.0})
 def ekstrak(T):
     b = lambda x: x.replace('\n', ' ').replace('\r', ' ').replace('\x85', ' ').replace('\u2028', ' ').replace('\u2029', ' ').replace('\x0b', ' ').replace('\x0c', ' ')
     open('/tmp/in.txt', 'w').write('\n'.join(map(b, T))+'\n')

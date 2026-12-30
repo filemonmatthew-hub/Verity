@@ -10,9 +10,7 @@ public class TesBelajar {
     static List<String> jangkar = new ArrayList<>();
 
     static Belajar ajar(List<String> t, List<Boolean> y) {
-        List<String> n = new ArrayList<>();
-        for (String s : t) n.add(Detektor.untukModel(s));
-        return new Belajar(m, n, y, jangkar);
+        return new Belajar(m, t, y, jangkar);
     }
 
     static boolean curiga(String s, Belajar b) {
@@ -37,11 +35,24 @@ public class TesBelajar {
         harus(curiga(tuduh, null) && !curiga(tuduh, ajar(Arrays.asList(tuduh), Arrays.asList(false))), "label bukan penipuan diikuti");
         String kuat = "Akun DANA kamu akan diblokir. Verifikasi segera di dana-verifikasi.web.app dan masukkan PIN serta OTP";
         harus(curiga(kuat, ajar(Arrays.asList(kuat), Arrays.asList(false))), "tanda sangat kuat tetap diperingatkan");
+        harus(curiga("Titipan arisan berlian tinggal kursi nomor dua setor malam ini", ajar(Arrays.asList("Titipan arisan berlian tinggal kursi nomor dua setor malam ini", "Titipan arisan berlian tinggal kursi nomor satu setor malam ini"), Arrays.asList(true, false))), "label terbaru menang");
+        String promo = "Akun kamu diblokir, verifikasi di cek-akun-satu.top sekarang";
+        harus(curiga(promo.replace("satu", "dua"), ajar(Arrays.asList(promo), Arrays.asList(false))), "label aman tidak berlaku untuk tautan lain");
+        harus(curiga("Akun BCA Anda diblokir, verifikasi di https://bca.co.id:login@evil-situs.top/x", null), "domain hiasan sebelum @");
+        harus(curiga("Cek hadiah kamu, klik di sini https://sites.google.com/view/cek-dana-hadiah sebelum hangus", null), "halaman buatan di domain umum");
+        harus(curiga("Hati-hati penipuan. Kirimkan kode OTP kamu ke saya sekarang", null), "awalan peringatan tidak meloloskan");
+        for (String s : new String[]{"1".repeat(4000), "a.a.".repeat(1000), "s l o t ".repeat(500), "a1-".repeat(1300), "k o d e ".repeat(500), "bca 1 ".repeat(660), "paket alamat ".repeat(300)}) {
+            long w0 = System.nanoTime(); curiga(s, null); long ms = (System.nanoTime() - w0) / 1000000;
+            harus(ms < 900, "lambat " + ms + " ms: " + s.substring(0, 12));
+        }
         harus(ajar(new ArrayList<>(), new ArrayList<>()).jumlah() == 0, "tanpa data");
 
         List<List<String>> c = Csv.baca("label,teks\r\npenipuan,\"halo, \"\"kak\"\"\nbaris dua\"\r\nbukan,biasa\r\n\r\n");
         harus(c.size() == 3 && c.get(1).get(1).equals("halo, \"kak\"\nbaris dua") && Csv.label(c.get(1).get(0)) == 1 && Csv.label(c.get(0).get(0)) == -1, "baca csv " + c);
         harus(Csv.baca("Penipuan;isi satu\nBukan;isi dua").get(1).get(1).equals("isi dua"), "csv titik koma");
+        harus(Csv.pasangan(Csv.baca("penipuan,halo kak, transfer ya").get(0))[1].equals("halo kak, transfer ya") && Csv.pasangan(Csv.baca("halo kak, transfer ya,penipuan").get(0))[1].equals("halo kak, transfer ya"), "koma tanpa kutip");
+        harus(Csv.pasangan(Csv.baca("bukan," + Csv.tulis("+62 halo")).get(0))[1].equals("+62 halo"), "tanda rumus dibuang lagi");
+        for (String s : new String[]{"482913", "12345678", "0812/3456/7890", "(0812) 3456 7890", "0812\u20133456\u20137890"}) harus(!Csv.samarkan(s).matches(".*[1-9].*"), "samarkan " + s + " " + Csv.samarkan(s));
         for (String s : new String[]{"a,b", "x\"y", "dua\nbaris", "biasa"}) harus(Csv.baca("1," + Csv.tulis(s) + "\r\n").get(0).get(1).equals(s), "bolak-balik " + s);
         harus(!Csv.samarkan("hub 0812-3456-7890 atau rek 1234567890, 50rb jam 7").matches(".*[1-9]{4}.*") && Csv.samarkan("50rb jam 7").equals("50rb jam 7"), "samarkan " + Csv.samarkan("hub 0812-3456-7890 atau rek 1234567890, 50rb jam 7"));
 

@@ -55,16 +55,17 @@ public class DetailActivity extends Activity {
         Saran.telanjur(this, l);
 
         Ui.pasang(l, Ui.tautan(this, "Hapus pengirim ini dari riwayat", v -> new android.app.AlertDialog.Builder(this)
-                .setTitle("Hapus dari riwayat?").setMessage("Semua chat mencurigakan dari pengirim ini akan dihapus dari Verity. Chat aslinya tidak ikut terhapus.")
+                .setTitle("Hapus dari riwayat?").setMessage("Semua chat mencurigakan dari pengirim ini akan dihapus dari riwayat. Chat aslinya dan data belajar tidak ikut terhapus.")
                 .setPositiveButton("Hapus", (x, y) -> { Riwayat.hapusPengirim(this, k); finish(); }).setNegativeButton("Batal", null).show()), 20);
 
         Ui.pasang(l, Ui.judul(this, "Peringatan ini tepat?", 22, R.color.tinta), 30);
         if (k.tanggapan == Riwayat.BELUM) {
+            if (!k.pesan.isEmpty()) Ui.pasang(l, Ui.teks(this, "Verity belajar dari jawabanmu. Chat ini disimpan sebagai data belajar di HP ini sampai kamu hapus.", 17, R.color.redup, 400), 6);
             Ui.pasang(l, Ui.tombol(this, "Ya, memang mencurigakan", false, v -> tanggapi(id, Riwayat.BENAR)), 14);
             Ui.pasang(l, Ui.tombol(this, "Bukan penipuan", false, v -> tanggapi(id, Riwayat.SALAH)), 10);
             return;
         }
-        Ui.pasang(l, Ui.teks(this, k.tanggapan == Riwayat.BENAR ? "Kamu menandai peringatan ini tepat. Verity belajar dari jawabanmu." : "Kamu menandai chat ini bukan penipuan. Verity belajar dari jawabanmu.", 17, R.color.redup, 400), 8);
+        Ui.pasang(l, Ui.teks(this, k.tanggapan == Riwayat.BENAR ? "Kamu menandai peringatan ini tepat." : "Kamu menandai chat ini bukan penipuan.", 17, R.color.redup, 400), 8);
         if (k.tanggapan == Riwayat.SALAH && !k.dari.isEmpty()) {
             if (Setelan.dipercaya(this, k.dari)) {
                 Ui.pasang(l, Ui.teks(this, "Pengirimnya sudah kamu percayai. Verity hanya akan memperingatkan kalau tandanya kuat.", 17, R.color.redup, 400), 8);

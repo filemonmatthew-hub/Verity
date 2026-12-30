@@ -167,22 +167,20 @@ public class AjariActivity extends Activity {
         List<DataBelajar.Contoh> baru = new ArrayList<>();
         int lewat = 0;
         for (List<String> k : Csv.baca(new String(o.toByteArray(), StandardCharsets.UTF_8))) {
-            // Urutan kolomnya bebas: kolom yang isinya label dikenali sendiri.
-            int y = k.size() < 2 ? -1 : Csv.label(k.get(0)), kol = 1;
-            if (y < 0 && k.size() >= 2) { y = Csv.label(k.get(1)); kol = 0; }
-            if (y < 0) { lewat++; continue; }
+            String[] p = Csv.pasangan(k);
+            if (p == null) { lewat++; continue; }
             DataBelajar.Contoh x = new DataBelajar.Contoh();
-            x.teks = k.get(kol);
-            x.penipuan = y == 1;
+            x.teks = p[1];
+            x.penipuan = Csv.label(p[0]) == 1;
             baru.add(x);
         }
         if (baru.isEmpty()) {
             kabar("Tidak ada data yang cocok. Butuh kolom label (penipuan atau bukan) dan teks.");
             return;
         }
-        int n = DataBelajar.tambah(this, baru);
+        int n = DataBelajar.tambah(this, baru, false);
         DataBelajar.belajar(this, null);
-        kabar(n + " contoh ditambahkan" + (lewat > 1 ? ", " + lewat + " baris dilewati." : "."));
+        kabar(n + " contoh ditambahkan" + (n < baru.size() ? ". Sisanya tidak muat atau berulang, maksimal " + DataBelajar.MAKS + "." : lewat > 1 ? ", " + lewat + " baris dilewati." : "."));
     }
 
     private void ekspor(Uri u) throws IOException {

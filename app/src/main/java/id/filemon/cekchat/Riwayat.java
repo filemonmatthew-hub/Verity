@@ -13,7 +13,7 @@ import java.util.List;
  * Pengirim dan isi pesan ikut disimpan kecuali dimatikan di Setelan, dan terhapus sendiri setelah 30 hari.
  */
 final class Riwayat {
-    private static final int MAKS = 200, MAKS_PESAN = 1500;
+    private static final int MAKS = 200, MAKS_PESAN = Belajar.MAKS_HURUF;
     static final long UMUR_MS = 30 * 86400000L;
     static final int BELUM = 0, BENAR = 1, SALAH = 2;
 
@@ -56,7 +56,7 @@ final class Riwayat {
                     .put("tingkat", h.tingkat.name()).put("tanda", tanda).put("tanggapan", BELUM);
             if (Setelan.simpanChat(c)) {
                 o.put("pengirim", x.pengirim).put("nomor", x.nomor).put("grup", x.grup)
-                        .put("pesan", x.pesan.length() > MAKS_PESAN ? x.pesan.substring(0, MAKS_PESAN) + "…" : x.pesan);
+                        .put("pesan", x.pesan.length() > MAKS_PESAN ? x.pesan.substring(0, MAKS_PESAN) : x.pesan);
             }
             baru.put(o);
             for (int i = 0; i < lama.length() && baru.length() < MAKS; i++) {
@@ -69,7 +69,35 @@ final class Riwayat {
         return id;
     }
 
+    /** Catatan yang lewat 30 hari dihapus dari penyimpanan, bukan hanya disembunyikan. */
+    static synchronized void buangLama(Context c) {
+        JSONArray a = baca(c), b = new JSONArray();
+        long batas = System.currentTimeMillis() - UMUR_MS;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && o.optLong("id") >= batas) b.put(o);
+        }
+        if (b.length() != a.length()) pref(c).edit().putString("data", b.toString()).apply();
+    }
+
+    /** Ringkasan grup kadang datang lebih dulu tanpa nama pengirim yang benar. Datanya dilengkapi saat chat aslinya masuk. */
+    static synchronized void lengkapi(Context c, long id, Asal x) {
+        JSONArray a = baca(c);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null || o.optLong("id") != id) continue;
+            try {
+                o.put("dari", x.dari);
+                if (Setelan.simpanChat(c)) o.put("pengirim", x.pengirim).put("nomor", x.nomor).put("grup", x.grup);
+            } catch (JSONException e) {
+                return;
+            }
+        }
+        pref(c).edit().putString("data", a.toString()).apply();
+    }
+
     static synchronized List<Catatan> semua(Context c) {
+        buangLama(c);
         JSONArray a = baca(c);
         List<Catatan> hasil = new ArrayList<>();
         for (int i = 0; i < a.length(); i++) {
@@ -78,7 +106,6 @@ final class Riwayat {
             Catatan k = new Catatan();
             k.id = o.optLong("id");
             k.aplikasi = o.optString("app");
-            if (k.id < System.currentTimeMillis() - UMUR_MS) continue;
             k.dari = o.optString("dari");
             k.pengirim = o.optString("pengirim");
             k.nomor = o.optString("nomor");
@@ -151,21 +178,11 @@ final class Riwayat {
         for (Catatan x : semua(c)) if (x.dari.equals(k.dari) && x.aplikasi.equals(k.aplikasi)) hapus(c, x.id);
     }
 
-    /** Dipanggil saat penyimpanan chat dimatikan: pengirim dan isi yang sudah tersimpan ikut dihapus. */
-    static synchronized void lupakanIsi(Context c) {
-        JSONArray a = baca(c);
-        for (int i = 0; i < a.length(); i++) {
-            JSONObject o = a.optJSONObject(i);
-            if (o != null) for (String k : new String[]{"pengirim", "nomor", "grup", "pesan"}) o.remove(k);
-        }
-        pref(c).edit().putString("data", a.toString()).apply();
-    }
-
     /** Banyaknya peringatan dalam tujuh hari terakhir yang tidak ditandai salah. */
     static int mingguIni(Context c) {
         long batas = System.currentTimeMillis() - 7 * 86400000L;
         int n = 0;
-        for (Catatan k : semua(c)) if (k.id > batas && k.tanggapan != SALAH) n++;
+        for (Catatan k : semua(c)) if (k.id > batas && k.tanggapan != SALAH && !k.aplikasi.equals("Contoh")) n++;
         return n;
     }
 
