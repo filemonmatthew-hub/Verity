@@ -7,33 +7,56 @@ import java.util.Arrays;
 
 /**
  * Regresi logistik atas potongan kata dan huruf, hasil latihan di folder latih/.
- * Bobotnya satu byte per ember, jadi seluruh model hanya sekitar 64 KB dan jalan tanpa internet.
+ * Bobotnya satu byte per ember dan jalan tanpa internet.
  */
 public final class Model {
-    public static final int EMBER = 1 << 16;
+    private static final int BIT_PENUH = 20;
 
-    private final byte[] bobot = new byte[EMBER];
+    private final byte[] bobot;
     private final float skala, bias;
+    private final int geser;
 
     public Model(InputStream masuk) throws IOException {
         try (DataInputStream d = new DataInputStream(masuk)) {
-            if (d.readInt() != 0x43434D31) throw new IOException("Bukan berkas model Verity");
+            if (d.readInt() != 0x56524D32) throw new IOException("Bukan berkas model Verity");
+            int bit = d.readInt();
+            if (bit < 10 || bit > BIT_PENUH) throw new IOException("Ukuran model tidak dikenal");
+            geser = BIT_PENUH - bit;
             skala = d.readFloat();
             bias = d.readFloat();
+            bobot = new byte[1 << bit];
             d.readFully(bobot);
         }
     }
 
     /** Peluang penipuan antara 0 dan 1. */
     public double peluang(String teksNormal) {
-        int[] f = fitur(teksNormal);
-        if (f.length == 0) return 0;
-        double z = 0;
-        for (int i : f) z += bobot[i];
-        return 1 / (1 + Math.exp(-(z * skala / Math.sqrt(f.length) + bias)));
+        return peluang(teksNormal, null);
     }
 
-    /** Nomor ember unik: satu kata, dua kata berurutan, dan potongan 3 sampai 5 huruf di dalam kata. */
+    /** Dengan tambahan yang dipelajari dari data pengguna, bila ada. */
+    public double peluang(String teksNormal, Belajar belajar) {
+        int[] f = ember(teksNormal);
+        if (f.length == 0) return 0;
+        double z = mentah(f);
+        if (belajar != null) z += belajar.tambahan(f);
+        return 1 / (1 + Math.exp(-z));
+    }
+
+    double mentah(int[] f) {
+        double z = 0;
+        for (int i : f) z += bobot[i];
+        return z * skala / Math.sqrt(f.length) + bias;
+    }
+
+    /** Ember unik sesuai ukuran model ini. */
+    int[] ember(String teksNormal) {
+        int[] f = fitur(teksNormal);
+        for (int i = 0; i < f.length; i++) f[i] >>>= geser;
+        return Arrays.stream(f).distinct().toArray();
+    }
+
+    /** Sidik 20 bit yang unik: satu kata, dua kata berurutan, dan potongan 3 sampai 5 huruf di dalam kata. */
     public static int[] fitur(String teks) {
         String[] kata = teks.replaceAll("\\d+", "0").replaceAll("[^a-z0]+", " ").trim().split(" ");
         int[] h = new int[64];
@@ -55,6 +78,6 @@ public final class Model {
         int x = 0x811C9DC5;
         for (int i = 0; i < s.length(); i++) x = (x ^ s.charAt(i)) * 0x01000193;
         x ^= x >>> 15;
-        return (x * 0x2C1B3C6D >>> 16) & (EMBER - 1);
+        return x * 0x2C1B3C6D >>> 32 - BIT_PENUH;
     }
 }

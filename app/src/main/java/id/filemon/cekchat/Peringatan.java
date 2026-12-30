@@ -19,9 +19,9 @@ final class Peringatan {
         return k != null && k.getImportance() == NotificationManager.IMPORTANCE_NONE;
     }
 
-    static void tampilkan(Context c, String aplikasi, String pengirim, Detektor.Hasil h) {
+    static void tampilkan(Context c, Riwayat.Asal x, Detektor.Hasil h) {
         if (h.tingkat == Detektor.Tingkat.AMAN) return;
-        long id = Riwayat.tambah(c, aplikasi, h);
+        long id = Riwayat.tambah(c, x, h);
 
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel kanal = new NotificationChannel(KANAL, "Peringatan penipuan", NotificationManager.IMPORTANCE_HIGH);
@@ -33,7 +33,7 @@ final class Peringatan {
             if (alasan.length() > 0) alasan.append('\n');
             alasan.append("• ").append(t.judul);
         }
-        String dari = pengirim == null || pengirim.isEmpty() ? aplikasi : pengirim + " (" + aplikasi + ")";
+        String nama = (x.pengirim.isEmpty() ? x.aplikasi : x.pengirim + " (" + x.aplikasi + ")") + (x.grup.isEmpty() ? "" : " di grup " + x.grup);
         boolean bahaya = h.tingkat == Detektor.Tingkat.BAHAYA;
 
         Intent buka = new Intent(c, DetailActivity.class).putExtra(DetailActivity.ID, id)
@@ -41,14 +41,24 @@ final class Peringatan {
         PendingIntent pi = PendingIntent.getActivity(c, (int) id, buka,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        PendingIntent bukan = PendingIntent.getBroadcast(c, (int) id, new Intent(c, Tanggapan.class).putExtra(DetailActivity.ID, id),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String judul = bahaya ? "Awas, chat ini mirip penipuan" : "Cek dulu sebelum membalas";
+        // Di layar kunci, nama pengirim dan alasannya tidak ikut tampil.
+        Notification umum = new Notification.Builder(c, KANAL).setSmallIcon(R.drawable.ic_notif).setColor(c.getColor(R.color.petrol))
+                .setContentTitle(judul).setContentText("Buka untuk melihat alasannya").build();
+
         nm.notify((int) id, new Notification.Builder(c, KANAL)
                 .setSmallIcon(R.drawable.ic_notif)
-                .setColor(bahaya ? Ui.MERAH : Ui.KUNING)
-                .setContentTitle(bahaya ? "Kemungkinan besar penipuan" : "Hati-hati, chat ini mencurigakan")
-                .setContentText("Dari " + dari)
-                .setStyle(new Notification.BigTextStyle().bigText("Dari " + dari + "\n" + alasan))
+                .setColor(c.getColor(bahaya ? R.color.bahaya : R.color.hati))
+                .setContentTitle(judul)
+                .setContentText("Dari " + nama)
+                .setStyle(new Notification.BigTextStyle().bigText("Dari " + nama + "\n" + alasan))
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(umum)
+                .addAction(new Notification.Action.Builder(null, "Lihat alasannya", pi).build())
+                .addAction(new Notification.Action.Builder(null, "Bukan penipuan", bukan).build())
                 .setAutoCancel(true)
                 .setContentIntent(pi)
                 .build());
