@@ -1,0 +1,3 @@
+# Ukur detektor. Pemakaian: bash alat/ukur.sh <uji.tsv> ...
+R="$(cd "$(dirname "$0")/.." && pwd)"
+for f in "$@"; do f=$(realpath "$f"); (cd "$R"; echo "== $(basename "$f")"; java -cp out Ukur "$f" gabung); done

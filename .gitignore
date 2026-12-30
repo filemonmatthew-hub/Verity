@@ -1,9 +1,11 @@
-.gradle/
-build/
-local.properties
-.idea/
 *.iml
-out/
-SUMBER/
+.gradle/
+.idea/
 HASIL/
+SUMBER/
 __pycache__/
+build/
+demo/node_modules/
+demo/t/
+local.properties
+out/

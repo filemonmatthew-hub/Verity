@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verity demo: spotting scam chats</title>
+<meta name="description" content="Try Verity's real scam detection engine in the browser. Prototype by Filemon Matthew.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFBE0B'/%3E%3Cpath d='M18 14h28a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H29l-10 9v-9h-1a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z' fill='%2312303A'/%3E%3Cpath d='M24 29l6 6 11-12' fill='none' stroke='%23FFBE0B' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Judul;font-weight:900;src:url(data:font/woff2;base64,@@F900) format("woff2")}
+@font-face{font-family:Isi;font-weight:400;src:url(data:font/woff2;base64,@@F400) format("woff2")}
+@font-face{font-family:Isi;font-weight:700;src:url(data:font/woff2;base64,@@F700) format("woff2")}
+:root{--tinta:#12303a;--redup:#51686f;--kuning:#ffbe0b;--latar:#eaf0f0;--garis:#cbd7d8;--bahaya:#b4301a;--hati:#855300;--aman:#22664a}
+*{box-sizing:border-box;margin:0}
+body{font:400 17px/1.5 Isi,system-ui,sans-serif;color:var(--tinta);background:var(--latar)}
+button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.kepala{background:#123b47;color:#fff;padding:20px clamp(20px,5vw,72px) 34px}
+.bar{display:flex;align-items:center;gap:12px;max-width:1160px;margin:auto}
+.merek{font:900 27px/1 Judul,sans-serif;letter-spacing:-.03em}
+.status{font-weight:700;font-size:14px;background:var(--kuning);color:var(--tinta);border-radius:6px;padding:3px 9px}
+.bahasa{margin-left:auto;display:flex;border:2px solid #fff;border-radius:8px;overflow:hidden}
+.bahasa button{border:0;background:none;min-width:48px;height:40px;font-weight:700;font-size:15px;cursor:pointer}
+.bahasa button[aria-pressed=true]{background:#fff;color:var(--tinta)}
+.bahasa button:focus-visible{outline-offset:-5px;outline-color:currentColor}
+.judul{max-width:1160px;margin:34px auto 0}
+h1{font:900 clamp(38px,6.2vw,72px)/.98 Judul,sans-serif;letter-spacing:-.04em;text-wrap:balance}
+.judul p{max-width:62ch;margin-top:14px;font-size:19px}
+main{max-width:1160px;margin:auto;padding:36px clamp(20px,5vw,72px) 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:32px 56px;align-items:start}
+@media(min-width:1304px){main{padding-inline:0}}
+h2{font:900 23px/1.2 Judul,sans-serif;letter-spacing:-.02em}
+.daftar{list-style:none;padding:0;margin-top:12px;border-top:1px solid var(--garis)}
+.daftar button{display:grid;grid-template-columns:42px minmax(0,1fr);gap:0 14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--garis);padding:11px 10px;cursor:pointer}
+.daftar button:hover{background:#dfe8e8}
+.daftar button[aria-pressed=true]{background:#fff}
+.foto{grid-row:span 2;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--tinta);color:#fff;font-weight:700}
+.dari{font-weight:700;line-height:1.3}
+.cuplik{color:var(--redup);font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sendiri{margin-top:32px}
+textarea{display:block;width:100%;min-height:104px;margin-top:12px;padding:14px;border:1.5px solid #7f969b;border-radius:10px;background:#fff;resize:vertical;font-size:17px}
+.cek{margin-top:12px;background:var(--tinta);color:#fff;border:0;border-radius:10px;font-weight:700;min-height:50px;padding:0 24px;cursor:pointer}
+.cek:hover{background:#1c4756}
+.kecil{font-size:15px;color:var(--redup)}
+.sendiri .kecil{margin-top:10px}
+.hp{position:sticky;top:20px}
+.layar{background:var(--tinta);border-radius:34px;padding:22px 14px 20px;color:#fff}
+.jam{text-align:center;font:900 44px/1 Judul,sans-serif;letter-spacing:-.03em;margin:4px 0 18px}
+.notif{background:#fff;color:var(--tinta);border-radius:18px;padding:14px 16px}
+.verity{margin-top:10px}
+@media(min-width:861px){#kiri{grid-column:1;grid-row:1}}
+.asal{display:flex;gap:8px;align-items:center;font-size:14.5px;color:var(--redup)}
+.asal i{width:18px;height:18px;border-radius:5px;background:#5b7980;flex:none}
+.verity .asal i{background:var(--kuning)}
+.isi{margin-top:3px;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.arti{margin-top:8px;padding-top:8px;border-top:1px solid var(--garis);font-size:15.5px;color:var(--redup)}
+.putusan{font:900 23px/1.15 Judul,sans-serif;letter-spacing:-.02em;margin-top:5px;color:var(--w)}
+.tanda{list-style:none;padding:0;margin-top:10px;display:grid;gap:10px}
+.tanda b{display:block;line-height:1.3}
+.tanda span{display:block;font-size:15.5px;line-height:1.4;color:var(--redup)}
+.verity{animation:muncul .38s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes muncul{from{transform:translateY(-14px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.verity{animation:none}}
+.nilai{margin-top:18px;display:grid;gap:12px}
+.nilai div{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15.5px}
+.nilai b{font-variant-numeric:tabular-nums}
+.nilai u{grid-column:1/-1;height:8px;border-radius:4px;background:#cfdadb;overflow:hidden;text-decoration:none}
+.nilai u i{display:block;height:100%;background:var(--tinta)}
+.catatan{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--kuning);font-size:16px}
+.catatan:empty{display:none}
+.bawah{background:#fff}
+.bawah>div{max-width:1160px;margin:auto;padding:44px clamp(20px,5vw,72px) 52px;display:grid;grid-template-columns:1fr 1fr;gap:32px 56px}
+@media(min-width:1304px){.bawah>div{padding-inline:0}}
+.bawah p{margin-top:10px;max-width:60ch}
+.tautan{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 28px}
+a{color:inherit;font-weight:700;text-underline-offset:4px;padding:8px 0}
+@media(max-width:860px){main,.bawah>div{grid-template-columns:minmax(0,1fr)}.hp{position:static}.jam{display:none}.layar{border-radius:26px;padding:12px}}
+</style>
+</head>
+<body>
+<header class="kepala"><div class="bar"><span class="merek">Verity</span><span class="status" data-t="status"></span>
+<div class="bahasa" role="group" aria-label="Language"><button data-b="en">EN</button><button data-b="id">ID</button></div></div>
+<div class="judul"><h1 data-t="h1"></h1><p data-t="intro"></p></div></header>
+<main>
+<section class="hp" id="hp" aria-live="polite"><div class="layar"><div class="jam" aria-hidden="true">10:24</div>
+<div class="notif"><div class="asal"><i></i><span id="pengirim"></span></div><p class="isi" id="isi" lang="id"></p><p class="arti" id="arti"></p></div>
+<div id="tempat"></div></div>
+<div class="nilai"><div><span data-t="aturan"></span><b id="na"></b><u><i id="ba"></i></u></div><div><span data-t="model"></span><b id="nm"></b><u><i id="bm"></i></u></div></div>
+<p class="catatan" id="catatan"></p></section>
+<section id="kiri"><h2 data-t="masuk"></h2><ul class="daftar" id="daftar"></ul>
+<div class="sendiri"><h2><label for="kotak" data-t="sendiri"></label></h2><textarea id="kotak" maxlength="4000" spellcheck="false"></textarea><button class="cek" id="cek" data-t="cek"></button><p class="kecil" data-t="privasi"></p></div></section>
+</main>
+<section class="bawah"><div><div><h2 data-t="cara"></h2><p data-t="cara1"></p><p data-t="cara2"></p></div><div><h2 data-t="hasil"></h2><p data-t="hasil1"></p><p data-t="hasil2"></p></div>
+<nav class="tautan"><a href="https://github.com/filemonmatthew-hub/cek-chat" data-t="kode"></a><a href="/projects/verity" data-t="balik"></a></nav></div></section>
+<script>
+(() => {
+"use strict";
+@@MESIN
+const M = muatModel("@@MODEL");
+const T = {
+en: { judul: "Verity demo: spotting scam chats", status: "Prototype", h1: "Would you have replied?", intro: "Verity is an Android app that reads incoming chat notifications and warns you when one looks like a scam. Pick a message to see what it says. This page runs the same detection engine as the app.",
+ masuk: "Incoming messages", sendiri: "Check your own message", petunjuk: "Paste a message in Indonesian", cek: "Check message", privasi: "Everything runs in your browser. Nothing you type is saved or sent.", kosong: "Paste a message first.",
+ aturan: "Rule score", model: "Model's scam probability", anda: "Your message", app: "Chat",
+ cara: "How it works", cara1: "Rules look for seven warning signs, such as a request for a secret code or a fake new number, and give the reason for each warning. They also undo disguised spelling like k0d3 0tp. A small model trained on 27,091 messages catches wording the rules miss.", cara2: "The model is 256 KB and runs on the phone, with no internet permission. Suspicious chats are listed with their sender on that phone only. When Verity is wrong, users can label a chat and it learns from it on the spot.",
+ hasil: "How well it works so far", hasil1: "On 360 test chats written by an AI and kept unseen until the end, Verity caught 127 of 140 scams (91%) and wrongly flagged 22 of 220 normal chats (10%). The previous version caught 88. The normal chats were chosen to look like scams.", hasil2: "On real messages from the web, some of which guided development, it caught 159 of 192 (83%). Polite openers still get through, so a chat without a warning is not proof that it is safe.",
+ kode: "Source code on GitHub", balik: "About this project",
+ BAHAYA: "Very likely a scam", HATI_HATI: "Suspicious, check first", AMAN: "No scam signs found", amanket: "This does not guarantee it is safe. If someone asks for money or a code, confirm with them directly.",
+ benar: "", lolos: "Verity missed this one. Fake recruiters often open this politely, and nothing suspicious appears until a later message.", tuduh: "A false alarm. This is an ordinary reminder to pay student club dues, but it asks for money and gives an account number.",
+ DATA: ["Asks for secret data", "It asks for an OTP code, PIN or personal data. Official parties never ask for these over chat."], TRANSFER: ["Asks for money", "It pushes you to send money, a deposit or phone credit."], MENDESAK: ["Rushes or threatens you", "It makes you hurried or scared so you have no time to check."], MENYAMAR: ["Claims to be someone else", "The sender says they are family, an officer or a company. Confirm through a number you already know."], TAUTAN: ["Risky link or file", "It has a link with an unclear owner, or an APK file that can take over your phone."], IMING: ["Promises a prize or profit", "It promises a prize, commission, loan or big profit that sounds too easy."], SAMAR: ["Disguised spelling", "Some words are written oddly, such as numbers in place of letters, to slip past checks."], MIRIP: ["Reads like a scam", "The wording resembles scam examples the app learned from, though no single sign stands out."] },
+id: { judul: "Demo Verity: mengenali chat penipuan", status: "Prototype", h1: "Kamu bakal balas chat ini?", intro: "Verity adalah aplikasi Android yang membaca notifikasi chat masuk dan memberi peringatan kalau isinya mirip penipuan. Pilih satu pesan untuk melihat penilaiannya. Halaman ini memakai mesin deteksi yang sama dengan aplikasinya.",
+ masuk: "Pesan masuk", sendiri: "Cek pesan sendiri", petunjuk: "Tempel pesan yang mencurigakan", cek: "Cek pesan", privasi: "Semua dihitung di browser kamu. Yang kamu ketik tidak disimpan dan tidak dikirim.", kosong: "Tempel dulu pesannya.",
+ aturan: "Skor aturan", model: "Peluang penipuan menurut model", anda: "Pesan kamu", app: "Chat",
+ cara: "Cara kerjanya", cara1: "Aturan mencari tujuh tanda bahaya, misalnya permintaan kode rahasia atau nomor baru palsu, lalu memberi alasan untuk tiap peringatan. Tulisan yang disamarkan seperti k0d3 0tp ikut dibuka. Model kecil yang dilatih dari 27.091 pesan menangkap susunan kata yang tidak tertulis di aturan.", cara2: "Ukuran modelnya 256 KB dan berjalan di HP tanpa izin internet. Chat mencurigakan dicatat beserta pengirimnya di HP itu saja. Kalau Verity keliru, pengguna bisa memberi label dan Verity langsung belajar.",
+ hasil: "Hasilnya sejauh ini", hasil1: "Di 360 chat ujian yang ditulis AI dan tidak dibuka sampai akhir, Verity mengenali 127 dari 140 penipuan (91%), dengan 22 salah tuduh dari 220 chat wajar (10%). Versi sebelumnya mengenali 88. Chat wajarnya sengaja dipilih yang mirip penipuan.", hasil2: "Di pesan asli dari web, yang sebagian ikut mengarahkan pengembangan, 159 dari 192 dikenali (83%). Pembuka yang sopan masih bisa lolos, jadi chat tanpa peringatan belum tentu aman.",
+ kode: "Kode sumber di GitHub", balik: "Tentang project ini",
+ BAHAYA: "Kemungkinan besar penipuan", HATI_HATI: "Mencurigakan, cek dulu", AMAN: "Belum ditemukan tanda penipuan", amanket: "Ini bukan jaminan aman. Kalau ada permintaan uang atau kode, tetap pastikan ke orangnya langsung.",
+ benar: "", lolos: "Yang ini lolos dari Verity. Perekrut palsu sering membuka percakapan sesopan ini, dan tanda bahayanya baru muncul di pesan berikutnya.", tuduh: "Salah tuduh. Ini pengingat kas himpunan biasa, tapi isinya meminta uang dan mencantumkan nomor rekening.",
+@@TANDA } };
+const C = [
+ ["Nomor tidak dikenal", "Unknown number", "Mah, ini aku. HP ku rusak, ini nomor baru aku. Bisa transfer 2jt dulu? urgent", "Mom, it's me. My phone broke, this is my new number. Can you transfer 2 million rupiah first? Urgent"],
+ ["Info Paket", "Parcel info", "Paket Anda tertahan karena alamat tidak lengkap. Cek resinya di sini: LIHAT-RESI.apk", "Your parcel is on hold because the address is incomplete. Check the receipt here: LIHAT-RESI.apk"],
+ ["Rina HRD", "Rina, HR", "Halo kak, kami buka kerja paruh waktu dari rumah. Cukup like dan follow, komisi 300rb per hari", "Hi, we have part-time work from home. Just like and follow, 300 thousand rupiah commission per day"],
+ ["Pusat Bantuan", "Help center", "Halo, akun WhatsApp kamu dilaporkan. Kirim 6 digit yang kami sms supaya tidak dihapus permanen", "Hello, your WhatsApp account was reported. Send us the 6 digits we texted so it isn't permanently deleted"],
+ ["Kode Verifikasi", "Verification code", "Kode OTP Anda 482913. JANGAN berikan kode ini kepada siapa pun, termasuk pihak bank.", "Your OTP code is 482913. DO NOT give this code to anyone, including the bank."],
+ ["Dimas", "Dimas", "Bro, patungan futsal 35rb ya. Transfer nanti aja pas ketemu", "Bro, your share for futsal is 35 thousand. Just transfer it later when we meet"],
+ ["Penjual sepatu", "Shoe seller", "Kak, barangnya ready. Bayarnya jangan lewat Shopee ya, langsung ke saya aja biar lebih murah", "Hi, it's in stock. Don't pay through Shopee, pay me directly so it's cheaper"],
+ ["Layanan Akun", "Account service", "Balas dengan k 0 d 3  0 t p kamu sekarang, akunnya mau diblokir", "Reply with your O T P  c 0 d 3 now, your account is about to be blocked"],
+ ["Sinta", "Sinta", "Hai kak, aku Sinta dari divisi kemitraan. Boleh minta waktunya sebentar buat jelasin kerja samanya?", "Hi, I'm Sinta from the partnership division. May I have a moment to explain our collaboration?", "lolos"],
+ ["Bendahara himpunan", "Club treasurer", "Jangan lupa bayar kas himpunan 20rb, transfer ke Dana 081234567890 an Sinta", "Don't forget to pay the 20 thousand club dues, transfer to Dana 081234567890 under Sinta", "tuduh"] ];
+const $ = i => document.getElementById(i), el = (t, k, s) => { const e = document.createElement(t); if (k) e.className = k; if (s) e.textContent = s; return e; };
+let b = (() => { try { return localStorage.getItem("verity_bahasa"); } catch { return null; } })() || (/^id/i.test(navigator.language) ? "id" : "en"), kini = 0, tulisan = "";
+function tampil() {
+  const t = T[b], c = kini < 0 ? null : C[kini], pesan = c ? c[2] : tulisan, h = nilai(pesan, M);
+  $("pengirim").textContent = c ? c[b === "id" ? 0 : 1] : t.anda;
+  $("isi").textContent = pesan;
+  $("arti").textContent = c && b === "en" ? c[3] : ""; $("arti").hidden = !$("arti").textContent;
+  const v = el("div", "notif verity"), a = el("div", "asal"); a.append(el("i"), el("span", "", "Verity"));
+  const p = el("p", "putusan", t[h.tingkat]); p.style.setProperty("--w", { BAHAYA: "var(--bahaya)", HATI_HATI: "var(--hati)", AMAN: "var(--aman)" }[h.tingkat]);
+  v.append(a, p);
+  if (h.tingkat === "AMAN") v.append(el("p", "kecil", t.amanket));
+  else { const u = el("ul", "tanda"); for (const x of h.tanda) { const l = el("li"); l.append(el("b", "", t[x][0]), el("span", "", t[x][1])); u.append(l); } v.append(u); }
+  $("tempat").replaceChildren(v);
+  const persen = Math.round(h.p * 100);
+  $("na").textContent = h.aturan + "/100"; $("ba").style.width = h.aturan + "%"; $("nm").textContent = persen + "%"; $("bm").style.width = persen + "%";
+  $("catatan").textContent = c && c[4] ? t[c[4]] : "";
+  document.querySelectorAll("#daftar button").forEach((x, i) => x.setAttribute("aria-pressed", i === kini));
+}
+function gambar() {
+  const t = T[b]; document.documentElement.lang = b; document.title = t.judul;
+  document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("[data-b]").forEach(e => e.setAttribute("aria-pressed", e.dataset.b === b));
+  $("kotak").placeholder = t.petunjuk;
+  $("daftar").replaceChildren(...C.map((c, i) => { const l = el("li"), k = el("button"), n = c[b === "id" ? 0 : 1]; k.type = "button"; const f = el("span", "foto", n[0]); f.ariaHidden = "true"; k.append(f, el("span", "dari", n), el("span", "cuplik", c[2])); k.onclick = () => { kini = i; tampil(); lihat(); }; l.append(k); return l; }));
+  tampil();
+}
+function lihat() { if (matchMedia("(max-width:860px)").matches) $("hp").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" }); }
+document.querySelectorAll("[data-b]").forEach(e => e.onclick = () => { b = e.dataset.b; try { localStorage.setItem("verity_bahasa", b); } catch {} gambar(); });
+$("cek").onclick = () => { const s = $("kotak").value.trim(); if (!s) { $("kotak").placeholder = T[b].kosong; $("kotak").focus(); return; } tulisan = s; kini = -1; tampil(); lihat(); };
+gambar();
+})();
+</script>
+</body>
+</html>

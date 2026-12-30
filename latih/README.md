@@ -37,7 +37,7 @@ Dua sumber berlisensi NC melarang pemakaian komersial, dan dua sumber BY-SA mens
 | Data | Peran | Isi |
 | --- | --- | --- |
 | `uji_chat_2` | **Terkunci.** Dibuka setelah detektor dibekukan. Setelah perbaikan bug dari pemeriksaan kode, diukur lagi dengan hasil yang sama | 360 chat tulisan AI terpisah yang tidak melihat aturan atau data latih |
-| `uji_chat_2026` | Dibuka dua kali. Angka pertamanya 119 dari 130, salah tuduh 20 dari 170 | 300 chat tulisan AI terpisah |
+| `uji_chat_2026` | Dibuka beberapa kali selama pengembangan, jadi tidak lagi terkunci. Angka pertamanya 119 dari 130, salah tuduh 20 dari 170 | 300 chat tulisan AI terpisah |
 | [DetPhis](https://github.com/WindaPuspitaa/DetPhis-Deteksi-Pesan-Phishing) | Awalnya terkunci, lalu menjadi data pengembangan karena salah tuduhnya 21% | 185 pesan asli, tanpa lisensi |
 | [scam-detection](https://github.com/ardlcleon145-stack/scam-detection) dan PhishGuard | Data pengembangan | 224 pesan asli dan contoh cek fakta, tanpa lisensi yang jelas |
 
@@ -55,7 +55,9 @@ Saat belajar, model juga diingatkan ke 500 chat jangkar supaya kemampuan lamanya
 
 1. Buat folder kerja berisi `SUMBER/`, `HASIL/`, `UJI/`, dan `PENGGUNA/`. Unduh tiap sumber ke `SUMBER/pemilik__nama-repo`.
 2. Jalankan `bagi.py` untuk membagi SMS lama menjadi data latih dan data ujian.
-3. Kompilasi `Detektor`, `Model`, `Samaran`, `Sorotan`, `Belajar`, `Csv`, isi `latih/*.java`, dan `tes/*.java` ke `out/`.
+3. Jalankan `bash alat/bangun.sh` untuk mengompilasi mesin ke `out/`.
 4. Dari folder kerja, jalankan `siap_data.py`, lalu `latih.py simpan 18 3`. Model dan jangkarnya langsung tertulis ke `app/src/main/assets/`.
 
 CSV hasil ekspor fitur Ajari Verity bisa ditaruh di `PENGGUNA/` supaya ikut dipelajari model bawaan berikutnya. Minta izin pemilik datanya dulu.
+
+Setelah itu, ukur dengan `bash alat/ukur.sh <uji.tsv>` dan samakan mesin demo dengan `bash demo/banding.sh`. Halaman demo dirakit dengan `python3 demo/rakit.py <tujuan.html>` (sekali saja, jalankan `npm ci` di `demo/`).
