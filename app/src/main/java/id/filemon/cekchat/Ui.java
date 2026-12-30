@@ -240,7 +240,7 @@ final class Ui {
     }
 
     static String nama(Riwayat.Catatan k) {
-        return !k.pengirim.isEmpty() ? k.pengirim : !k.nomor.isEmpty() ? k.nomor : "Pengirim tidak dicatat";
+        return !k.pengirim.isEmpty() ? k.pengirim : !k.nomor.isEmpty() ? k.nomor : "Nama pengirim tidak tersedia";
     }
 
     static LinearLayout kartu(Context c) {

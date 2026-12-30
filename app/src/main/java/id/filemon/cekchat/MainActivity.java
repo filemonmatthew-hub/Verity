@@ -270,7 +270,7 @@ public class MainActivity extends Activity {
     // Periksa
 
     private ScrollView periksa() {
-        LinearLayout l = berjudul("Periksa pesan", "Dari WhatsApp juga bisa: tekan lama pesannya, pilih Bagikan, lalu Verity.");
+        LinearLayout l = berjudul("Periksa pesan", "Tekan lama pesannya di aplikasi chat, pilih Salin, lalu tekan Tempel di sini.");
         LinearLayout p = Ui.kolom(this);
         Ui.pasang(l, p, 22);
         new PanelPeriksa(this, p);
