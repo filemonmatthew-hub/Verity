@@ -4,7 +4,7 @@ P=id.filemon.cekchat
 foto() { adb exec-out screencap -p > /tmp/$1.png; python3 -c "import PIL" 2>/dev/null || pip install -q pillow --break-system-packages >/dev/null 2>&1; python3 - "$1" <<'PY'
 import sys,base64,io
 from PIL import Image
-i=Image.open(f'/tmp/{sys.argv[1]}.png').convert('RGB'); i=i.resize((432,int(i.height*432/i.width))); b=io.BytesIO(); i.save(b,'JPEG',quality=60)
+i=Image.open(f'/tmp/{sys.argv[1]}.png').convert('RGB'); i=i.resize((400,int(i.height*400/i.width))); b=io.BytesIO(); i.save(b,'JPEG',quality=62)
 s=base64.b64encode(b.getvalue()).decode()
 for k in range(0,len(s),2000): print(f'FOTO:{sys.argv[1]}:'+s[k:k+2000])
 PY
@@ -31,12 +31,27 @@ uji "penipuan, nama kosong" tanpanama 1 "Paket anda tertahan, cek LIHAT-RESI.apk
 uji "hanya ringkasan" ringkasan 1 "Undangan nikah digital.apk tolong dibuka"
 uji "hadiah pendek" normal 1 "selamat anda menang hadiah 100 juta"
 uji "obrolan patungan" normal 0 "bro patungan futsal 35rb ya, transfer nanti aja"
+uji "samaran" normal 1 "balas dengan k0d3 0tp kamu sekarang"
+uji "vote" normal 1 "kak boleh minta tolong vote ponakan aku lomba nari? login pake whatsapp ya"
+uji "bayar luar aplikasi" normal 1 "bayarnya jangan lewat shopee ya, langsung transfer ke saya aja"
 uji "balasan sendiri" sendiri 0 "Surat Tilang.apk"
 adb shell cmd notification disallow_listener $P/$P.PembacaNotifikasi; sleep 2
 adb shell "am start -W -n com.whatsapp/uji.Kirim --es mode normal --es teks 'Slot gacor maxwin depo 10rb'" >/dev/null; sleep 2; a=$(jumlah)
 adb shell cmd notification allow_listener $P/$P.PembacaNotifikasi; sleep 6; echo "UJI susulan setelah tersambung lagi: $(( $(jumlah) - a )) (harusnya 1)"
 adb shell cmd statusbar expand-notifications; sleep 3; foto peringatan
 adb shell cmd statusbar collapse; sleep 1
-adb shell am start -W -n $P/.MainActivity; sleep 3; adb shell input swipe 500 1700 500 300; sleep 2; foto riwayat
-echo "GALAT:"; adb logcat -d -s AndroidRuntime:E CekChat:W | tail -30
+UK=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); L=${UK%x*}; T=${UK#*x}
+tab() { adb shell input tap $(( L * ($1 * 2 + 1) / 8 )) $(( T - $2 )); sleep 2; }
+buka() { adb shell am force-stop $P; adb shell cmd notification allow_listener $P/$P.PembacaNotifikasi; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; }
+bagi() { adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '$1' -n $P/.PeriksaActivity" >/dev/null; sleep 3; }
+semua() { buka; foto $1_beranda; tab 1 190; foto $1_periksa; tab 2 190; foto $1_kenali; adb shell input tap $((L/2)) $((T*36/100)); sleep 1; foto $1_kenali_buka; tab 3 190; foto $1_setelan
+  bagi 'Mah ini aku, hp ku rusak. Ini nomor baru aku ya. Bisa transfer 2jt dulu? urgent'; foto $1_hasil; adb shell input swipe 500 1700 500 500 300; sleep 1; foto $1_hasil2; adb shell input keyevent BACK; sleep 1; }
+semua terang
+bagi 'besok kuliah jam 7 ya'; foto terang_wajar; adb shell input keyevent BACK
+adb shell cmd statusbar expand-notifications; sleep 2; adb shell input tap $((L/2)) $((T*30/100)); sleep 3; foto terang_detail; adb shell input swipe 500 1700 500 400 300; sleep 1; foto terang_detail2
+adb shell cmd uimode night yes; sleep 2; semua gelap
+adb shell cmd uimode night no; adb shell settings put system font_scale 1.5; sleep 2; semua besar
+adb shell settings put system font_scale 1.0
+adb shell cmd notification disallow_listener $P/$P.PembacaNotifikasi; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; foto terang_langkah2
+echo "GALAT:"; adb logcat -d -s AndroidRuntime:E Verity:W | tail -30
 exit 0

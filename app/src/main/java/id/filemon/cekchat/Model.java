@@ -17,7 +17,7 @@ public final class Model {
 
     public Model(InputStream masuk) throws IOException {
         try (DataInputStream d = new DataInputStream(masuk)) {
-            if (d.readInt() != 0x43434D31) throw new IOException("Bukan berkas model Cek Chat");
+            if (d.readInt() != 0x43434D31) throw new IOException("Bukan berkas model Verity");
             skala = d.readFloat();
             bias = d.readFloat();
             d.readFully(bobot);

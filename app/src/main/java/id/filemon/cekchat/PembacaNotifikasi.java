@@ -18,15 +18,20 @@ public class PembacaNotifikasi extends NotificationListenerService {
     static final Map<String, String> APLIKASI = new HashMap<>();
     static {
         APLIKASI.put("com.whatsapp", "WhatsApp");
-        APLIKASI.put("com.whatsapp.w4b", "WhatsApp Business");
+        APLIKASI.put("com.whatsapp.w4b", "WhatsApp");
         APLIKASI.put("org.telegram.messenger", "Telegram");
+        APLIKASI.put("org.thunderdog.challegram", "Telegram");
+        APLIKASI.put("jp.naver.line.android", "LINE");
+        APLIKASI.put("com.facebook.orca", "Messenger");
+        APLIKASI.put("com.instagram.android", "Instagram");
+        APLIKASI.put("org.thoughtcrime.securesms", "Signal");
         APLIKASI.put("com.google.android.apps.messaging", "SMS");
         APLIKASI.put("com.samsung.android.messaging", "SMS");
         APLIKASI.put("com.android.mms", "SMS");
     }
 
     private static final long JENDELA_MS = 10 * 60 * 1000;
-    private static final int MAKS_GABUNG = 3;
+    private static final int MAKS_GABUNG = 5;
 
     /** WhatsApp mengirim ulang notifikasi yang sama. Hanya sidik angkanya yang diingat, bukan teksnya. */
     private final Set<Long> sudahDinilai = Collections.newSetFromMap(new LinkedHashMap<Long, Boolean>() {
@@ -70,7 +75,7 @@ public class PembacaNotifikasi extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         String aplikasi = sbn == null ? null : APLIKASI.get(sbn.getPackageName());
-        if (aplikasi == null) return;
+        if (aplikasi == null || !Setelan.dipantau(this, aplikasi)) return;
         Notification n = sbn.getNotification();
         if (n == null || n.extras == null) return;
         if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) return;
@@ -79,7 +84,7 @@ public class PembacaNotifikasi extends NotificationListenerService {
         } catch (RuntimeException e) {
             // Isi notifikasi dibuat aplikasi lain. Bentuk yang tak terduga dilewati, tanpa mencatat isinya.
             Diagnosa.catat(this, aplikasi, "gagal dibaca (" + e.getClass().getSimpleName() + ")", 0);
-            android.util.Log.w("CekChat", "Notifikasi dilewati: " + e.getClass().getSimpleName());
+            android.util.Log.w("Verity", "Notifikasi dilewati: " + e.getClass().getSimpleName());
         }
     }
 
@@ -125,8 +130,12 @@ public class PembacaNotifikasi extends NotificationListenerService {
             // Penipu sering memecah pesannya: "Mah ini aku", "nomor baru", "transfer dulu ya".
             h = Penilai.nilai(this, gabungan);
         }
-        Diagnosa.catat(this, aplikasi, h.tingkat == Detektor.Tingkat.AMAN ? "tidak ada tanda penipuan" : "mencurigakan, peringatan dikirim", sbn.getPostTime());
-        Peringatan.tampilkan(this, aplikasi, pengirim, h);
+        Diagnosa.hitung(this);
+        String dari = Setelan.sidik(this, aplikasi, pengirim);
+        // Pengirim yang dipercaya hanya diperingatkan bila tandanya kuat, karena akunnya bisa saja dibajak.
+        boolean diam = h.tingkat == Detektor.Tingkat.HATI_HATI && Setelan.dipercaya(this, dari);
+        Diagnosa.catat(this, aplikasi, diam ? "pengirim tepercaya" : h.tingkat == Detektor.Tingkat.AMAN ? "tidak ada tanda penipuan" : "mencurigakan, peringatan dikirim", sbn.getPostTime());
+        if (!diam) Peringatan.tampilkan(this, aplikasi, pengirim, dari, h);
     }
 
     private boolean sudahLewat(String teks, boolean ringkasan) {

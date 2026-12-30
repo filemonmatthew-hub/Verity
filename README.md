@@ -1,18 +1,22 @@
-# Cek Chat
+# Verity
+
+Sebelumnya bernama Cek Chat. Nama paket Android tetap `id.filemon.cekchat` supaya versi baru bisa dipasang menimpa versi lama.
+
+**Coba di browser:** [demo Verity](https://www.filemon-portofolio.my.id/demos/verity.html)
 
 Prototype Android yang membaca notifikasi WhatsApp, Telegram, dan SMS, menilai risiko penipuan di dalam HP, lalu menampilkan peringatan beserta alasannya. Perlu Android 8.0 atau lebih baru.
 
 ## Membuat APK
 
-**Lewat GitHub:** unggah seluruh isi folder ini ke sebuah repo, termasuk folder `.github`. Buka tab **Actions**, pilih **Buat APK**, tunggu selesai, lalu unduh `cek-chat-apk`. Hasilnya berupa ZIP berisi `app-debug.apk`.
+**Lewat GitHub:** unggah seluruh isi folder ini ke sebuah repo, termasuk folder `.github`. Buka tab **Actions**, pilih **Buat APK**, tunggu selesai, lalu unduh `verity-apk`. Hasilnya berupa ZIP berisi `app-debug.apk`.
 
 **Lewat Android Studio:** buka folder ini, tunggu sinkronisasi, lalu tekan Run.
 
 ## Memasang
 
-1. Pasang `app-debug.apk` dan buka Cek Chat.
+1. Pasang `app-debug.apk` dan buka Verity.
 2. Tekan **Izinkan menampilkan peringatan**.
-3. Tekan **Izinkan membaca notifikasi**, lalu aktifkan Cek Chat.
+3. Tekan **Izinkan membaca notifikasi**, lalu aktifkan Verity.
 4. Di Android 13 ke atas, izin kedua bisa ditolak karena APK dipasang dari luar Play Store. Buka Info aplikasi, tekan titik tiga, pilih **Izinkan setelan terbatas**, lalu ulangi langkah 3.
 
 ## Privasi

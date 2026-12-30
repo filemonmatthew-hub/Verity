@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="petrol">#0F323C</color>
+    <color name="latar">#0C1D23</color>
+    <color name="muka">#142A32</color>
+    <color name="tinta">#EAF2F3</color>
+    <color name="redup">#A5B9BF</color>
+    <color name="garis">#28414A</color>
+    <color name="aksi">#FFBE0B</color>
+    <color name="di_aksi">#12303A</color>
+    <color name="bahaya">#FF9A85</color>
+    <color name="hati">#FFC94A</color>
+    <color name="aman">#7FD3AC</color>
+    <color name="tepi_kotak">#6E888F</color>
+    <bool name="terang">false</bool>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/aksi</item>
+        <item name="android:windowBackground">@color/latar</item>
+        <item name="android:statusBarColor">@color/petrol</item>
+        <item name="android:navigationBarColor">@color/muka</item>
+        <item name="android:fontFamily">@font/isi</item>
+    </style>
+</resources>
