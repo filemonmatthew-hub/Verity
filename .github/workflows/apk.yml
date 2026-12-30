@@ -8,8 +8,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -31,6 +31,10 @@ jobs:
             printf '%s' "$KUNCI" | base64 -d > "$VERITY_KEYSTORE"
             ./gradlew --no-daemon assembleRelease
             cp app/build/outputs/apk/release/app-release.apk hasil/Verity.apk
+            # pastikan APK memakai kunci rilis yang benar (sidik jari bukan rahasia)
+            sidik=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs hasil/Verity.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+            [ "$sidik" = "bf91219a55246852c395238d172e9af11f09d0798cbf6a55ba40efc4d408f154" ] || { echo "::error::Kunci APK tidak cocok: $sidik"; exit 1; }
+            echo "::notice::Verity.apk memakai kunci rilis yang benar."
           else
             echo "::warning::Secret kunci rilis belum diisi. Hasilnya hanya APK uji, jangan dibagikan."
             ./gradlew --no-daemon assembleDebug
