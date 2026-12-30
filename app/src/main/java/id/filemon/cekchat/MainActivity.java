@@ -14,7 +14,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
-import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -199,6 +198,7 @@ public class MainActivity extends Activity {
 
     private void langkahIzin(LinearLayout l, int no, String j, String ket, boolean beres, boolean giliran, String tombol, View.OnClickListener aksi) {
         LinearLayout b = new LinearLayout(this);
+        b.setBaselineAligned(false);
         FrameLayout f = new FrameLayout(this);
         f.setBackground(Ui.kotak(this, Ui.w(this, beres ? R.color.aman : giliran ? R.color.kuning : R.color.garis), 0, 18));
         if (beres) {
@@ -273,6 +273,9 @@ public class MainActivity extends Activity {
         LinearLayout p = Ui.kolom(this);
         Ui.pasang(l, p, 22);
         new PanelPeriksa(this, p);
+        Ui.pasang(l, Ui.judul(this, "Ajari Verity", 22, R.color.tinta), 40);
+        Ui.pasang(l, Ui.teks(this, "Punya contoh chat penipuan yang belum dikenali? Masukkan dan beri label, supaya Verity makin pintar di HP ini.", 17, R.color.redup, 400), 6);
+        Ui.pasang(l, Ui.tombol(this, "Tambah data belajar", false, v -> startActivity(new Intent(this, AjariActivity.class))), 14);
         return Ui.gulir(this, l);
     }
 
@@ -379,6 +382,10 @@ public class MainActivity extends Activity {
     }
 
     static String waktu(long ms) {
-        return DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString();
+        long menit = (System.currentTimeMillis() - ms) / 60000;
+        if (menit < 1) return "baru saja";
+        if (menit < 60) return menit + " menit lalu";
+        if (menit < 24 * 60) return menit / 60 + " jam lalu";
+        return new java.text.SimpleDateFormat("d MMM, HH.mm", new java.util.Locale("id", "ID")).format(new java.util.Date(ms));
     }
 }

@@ -43,7 +43,7 @@ final class Peringatan {
 
         PendingIntent bukan = PendingIntent.getBroadcast(c, (int) id, new Intent(c, Tanggapan.class).putExtra(DetailActivity.ID, id),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String judul = bahaya ? "Jangan dibalas dulu, ini mirip penipuan" : "Cek dulu sebelum membalas chat ini";
+        String judul = bahaya ? "Awas, chat ini mirip penipuan" : "Cek dulu sebelum membalas";
         // Di layar kunci, nama pengirim dan alasannya tidak ikut tampil.
         Notification umum = new Notification.Builder(c, KANAL).setSmallIcon(R.drawable.ic_notif).setColor(c.getColor(R.color.petrol))
                 .setContentTitle(judul).setContentText("Buka untuk melihat alasannya").build();

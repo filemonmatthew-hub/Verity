@@ -2,7 +2,6 @@ package id.filemon.cekchat;
 
 import android.app.Activity;
 import android.content.pm.PackageManager;
-import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.Switch;
@@ -10,8 +9,8 @@ import java.util.Map;
 
 public class SetelanActivity extends Activity {
     @Override
-    protected void onCreate(Bundle s) {
-        super.onCreate(s);
+    protected void onResume() {
+        super.onResume();
         gambar();
     }
 
@@ -26,6 +25,10 @@ public class SetelanActivity extends Activity {
 
         Ui.pasang(l, Ui.judul(this, "Riwayat", 22, R.color.tinta), 30);
         Ui.pasang(l, sakelar("Catat pengirim dan isi chat", "Hanya untuk chat yang mencurigakan, di HP ini saja, dan terhapus sendiri setelah 30 hari. Kalau dimatikan, catatan yang ada ikut dihapus.", Setelan.simpanChat(this), x -> Setelan.simpanChat(this, x)), 4);
+
+        Ui.pasang(l, Ui.judul(this, "Data belajar", 22, R.color.tinta), 30);
+        Ui.pasang(l, Ui.teks(this, DataBelajar.semua(this).size() + " contoh dari kamu dipakai untuk menyesuaikan Verity.", 17, R.color.redup, 400), 6);
+        Ui.pasang(l, Ui.tautan(this, "Kelola data belajar", v -> startActivity(new android.content.Intent(this, AjariActivity.class))), 4);
 
         int n = Setelan.percaya(this).size();
         Ui.pasang(l, Ui.judul(this, "Pengirim tepercaya", 22, R.color.tinta), 30);

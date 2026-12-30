@@ -49,7 +49,14 @@ semua() { buka; foto $1_beranda; tab 1 190; foto $1_riwayat; tab 2 190; foto $1_
   bagi 'Mah ini aku, hp ku rusak. Ini nomor baru aku ya. Bisa transfer 2jt dulu? urgent'; foto $1_hasil; adb shell input swipe 500 1700 500 500 300; sleep 1; foto $1_hasil2; adb shell input keyevent BACK; sleep 1; }
 semua terang
 bagi 'besok kuliah jam 7 ya'; foto terang_wajar; adb shell input keyevent BACK
-adb shell cmd statusbar expand-notifications; sleep 2; adb shell input tap $((L/2)) $((T*30/100)); sleep 3; foto terang_detail; adb shell input swipe 500 1700 500 400 300; sleep 1; foto terang_detail2; adb shell input swipe 500 1700 500 200 200; sleep 1; foto terang_detail3
+buka; tab 1 190; adb shell input tap $((L/2)) $((T*30/100)); sleep 2; foto terang_detail; adb shell input swipe 500 1700 500 500 300; sleep 1; foto terang_detail2; adb shell input swipe 500 1700 500 200 200; sleep 1; foto terang_detail3
+# Ajari Verity: chat baru yang belum dikenali, diajarkan, lalu dikirim versi miripnya
+uji "sebelum diajari" normal 0 "kak titipan arisan berlian bulan depan tinggal satu kursi, setor malam ini ya nanti emasnya dikirim"
+bagi 'Kak titipan arisan berlian bulan ini tinggal dua kursi, setor malam ini ya nanti emasnya dikirim'; foto terang_belajar1
+adb shell input swipe 500 1700 500 300 200; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null; K=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep 'text="Ini penipuan"' | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' '); set -- $K; [ -n "$4" ] && adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 3; foto terang_belajar2; adb shell input keyevent BACK; sleep 1
+uji "setelah diajari" normal 1 "kak titipan arisan berlian bulan depan tinggal satu kursi, setor malam ini ya emasnya dikirim"
+uji "chat lain tetap wajar" normal 0 "besok arisan di rumah bu Tuti jam 4 ya, jangan lupa bawa kue"
+buka; tab 2 190; adb shell input swipe 500 1500 500 900 200; sleep 1; adb shell uiautomator dump /sdcard/u.xml >/dev/null; K=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep 'text="Tambah data belajar"' | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' '); set -- $K; [ -n "$4" ] && adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 2; foto terang_ajari; adb shell input swipe 500 1500 500 500 200; sleep 1; foto terang_ajari2
 adb shell cmd uimode night yes; sleep 2; semua gelap
 adb shell cmd uimode night no; adb shell settings put system font_scale 1.5; sleep 2; semua besar
 adb shell settings put system font_scale 1.0

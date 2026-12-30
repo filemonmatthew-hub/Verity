@@ -92,11 +92,19 @@ final class PanelPeriksa {
             Ui.langkah(hasil, Saran.untuk(h.tanda));
             Ui.pasang(hasil, Ui.tombol(a, "Tanya keluarga", false, v -> Saran.tanyaKeluarga(a, h, null)), 20);
         }
+        boolean curiga = h.tingkat != Detektor.Tingkat.AMAN;
+        Ui.pasang(hasil, Ui.judul(a, "Penilaiannya keliru?", 22, R.color.tinta), 34);
+        Ui.pasang(hasil, Ui.teks(a, "Beri tahu yang benar, lalu Verity belajar mengenali chat yang mirip. Datanya tetap di HP ini.", 17, R.color.redup, 400), 6);
+        Ui.pasang(hasil, Ui.tombol(a, curiga ? "Ini bukan penipuan" : "Ini penipuan", false, v -> {
+            DataBelajar.tambah(a, s, !curiga);
+            periksa(s);
+            android.widget.Toast.makeText(a, "Verity sudah belajar dari chat ini.", android.widget.Toast.LENGTH_LONG).show();
+        }), 12);
         Ui.pasang(hasil, Ui.tombol(a, "Periksa pesan lain", true, v -> {
             kotak.setText("");
             hasil.removeAllViews();
             masukan.setVisibility(View.VISIBLE);
-        }), h.tingkat == Detektor.Tingkat.AMAN ? 24 : 10);
+        }), 28);
         j.announceForAccessibility(Ui.judul(h.tingkat));
     }
 

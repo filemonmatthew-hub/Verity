@@ -64,7 +64,7 @@ public class DetailActivity extends Activity {
             Ui.pasang(l, Ui.tombol(this, "Bukan penipuan", false, v -> tanggapi(id, Riwayat.SALAH)), 10);
             return;
         }
-        Ui.pasang(l, Ui.teks(this, k.tanggapan == Riwayat.BENAR ? "Kamu menandai peringatan ini tepat." : "Kamu menandai chat ini bukan penipuan.", 17, R.color.redup, 400), 8);
+        Ui.pasang(l, Ui.teks(this, k.tanggapan == Riwayat.BENAR ? "Kamu menandai peringatan ini tepat. Verity belajar dari jawabanmu." : "Kamu menandai chat ini bukan penipuan. Verity belajar dari jawabanmu.", 17, R.color.redup, 400), 8);
         if (k.tanggapan == Riwayat.SALAH && !k.dari.isEmpty()) {
             if (Setelan.dipercaya(this, k.dari)) {
                 Ui.pasang(l, Ui.teks(this, "Pengirimnya sudah kamu percayai. Verity hanya akan memperingatkan kalau tandanya kuat.", 17, R.color.redup, 400), 8);

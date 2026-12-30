@@ -102,7 +102,13 @@ final class Riwayat {
         return null;
     }
 
+    /** Jawaban pengguna juga menjadi contoh belajar, selama isi chatnya tersimpan. */
     static synchronized void tanggapi(Context c, long id, int tanggapan) {
+        Catatan k = cari(c, id);
+        if (k != null && !k.pesan.isEmpty() && !k.aplikasi.equals("Contoh")) {
+            if (tanggapan == BELUM) DataBelajar.hapus(c, k.pesan);
+            else DataBelajar.tambah(c, k.pesan, tanggapan == BENAR);
+        }
         JSONArray a = baca(c);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);

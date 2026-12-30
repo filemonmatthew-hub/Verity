@@ -18,7 +18,12 @@ final class Penilai {
 
     static synchronized Detektor.Hasil nilai(Context c, CharSequence pesan) {
         muat(c);
-        return Detektor.nilai(pesan, model, Setelan.waspada(c));
+        return Detektor.nilai(pesan, model, DataBelajar.model(c, model), Setelan.waspada(c));
+    }
+
+    static synchronized void siapkan(Context c) {
+        muat(c);
+        DataBelajar.model(c, model);
     }
 
     private static void muat(Context c) {
