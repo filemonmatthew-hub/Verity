@@ -28,8 +28,12 @@ jobs:
           mkdir -p hasil
           if [ -n "$KUNCI" ]; then
             export VERITY_KEYSTORE="$RUNNER_TEMP/verity.keystore"
-            printf '%s' "$KUNCI" | base64 -d > "$VERITY_KEYSTORE"
-            ./gradlew --no-daemon assembleRelease
+            # spasi atau baris baru yang ikut tersalin dibuang
+            VERITY_KEYSTORE_PASS=$(printf '%s' "$VERITY_KEYSTORE_PASS" | tr -d '[:space:]'); echo "::add-mask::$VERITY_KEYSTORE_PASS"; export VERITY_KEYSTORE_PASS
+            printf '%s' "$KUNCI" | tr -d '[:space:]' | base64 -d > "$VERITY_KEYSTORE" 2>/dev/null || { echo "::error::Isi VERITY_KEYSTORE_B64 bukan base64 yang utuh (${#KUNCI} karakter). Salin ulang satu baris penuh."; exit 1; }
+            [ "$(head -c1 "$VERITY_KEYSTORE" | od -An -tx1 | tr -d ' ')" = 30 ] || { echo "::error::Isi VERITY_KEYSTORE_B64 bukan berkas kunci. Mungkin tertukar dengan kata sandinya."; exit 1; }
+            keytool -list -keystore "$VERITY_KEYSTORE" -alias verity -storepass:env VERITY_KEYSTORE_PASS >/dev/null 2>&1 || { echo "::error::Kata sandi di VERITY_KEYSTORE_PASS tidak cocok dengan berkas kuncinya, atau berkasnya terpotong ($(stat -c %s "$VERITY_KEYSTORE") byte, seharusnya 4264)."; exit 1; }
+            ./gradlew --no-daemon assembleRelease > gradle.log 2>&1 || { tail -60 gradle.log; echo "::error::$(grep -A12 'went wrong' gradle.log | head -14 | tr '\n' ' ' | cut -c1-900)"; exit 1; }
             cp app/build/outputs/apk/release/app-release.apk hasil/Verity.apk
             # pastikan APK memakai kunci rilis yang benar (sidik jari bukan rahasia)
             sidik=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs hasil/Verity.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
