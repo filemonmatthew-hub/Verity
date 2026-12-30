@@ -104,9 +104,12 @@ public final class Detektor {
     }
 
     static final Pattern URL = p(
-            "(?:https?://|www\\.)[^\\s,]+|\\b[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+)*\\.(?:com|net|org|info|id|co|me|ly|gl|tk|ml|ga|cf|gq|xyz|top|site|online|club|vip|shop|live|link|icu|cc|app|web|store|click|fun|pro|biz|io|cfd|sbs|buzz|lol|cam|rest|quest|bond|cyou|life|world|to|net|dev|it|de|us|run)\\b(?:/[^\\s,]*)?");
+            "(?:https?://|www\\.)[^\\s,]+|\\b[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+){0,8}\\.(?:com|net|org|info|id|co|me|ly|gl|tk|ml|ga|cf|gq|xyz|top|site|online|club|vip|shop|live|link|icu|cc|app|web|store|click|fun|pro|biz|io|cfd|sbs|buzz|lol|cam|rest|quest|bond|cyou|life|world|to|net|dev|it|de|us|run)\\b(?:/[^\\s,]*)?");
     static final Pattern RESMI = p(
             "(?:^|\\.)(?:go\\.id|ac\\.id|sch\\.id|mil\\.id|tsel\\.me|telkomsel\\.com|indosatooredoo\\.com|im3\\.id|xl\\.co\\.id|axis\\.co\\.id|axisworld\\.co\\.id|axisnet\\.id|tri\\.co\\.id|smartfren\\.com|by\\.u\\.id|bca\\.co\\.id|klikbca\\.com|bri\\.co\\.id|bni\\.co\\.id|bankmandiri\\.co\\.id|btn\\.co\\.id|btpn\\.com|jenius\\.com|cimbniaga\\.co\\.id|dana\\.id|ovo\\.id|gopay\\.co\\.id|gojek\\.com|grab\\.com|shopee\\.co\\.id|tokopedia\\.com|tokopedia\\.link|bukalapak\\.com|lazada\\.co\\.id|blibli\\.com|traveloka\\.com|tiket\\.com|jne\\.co\\.id|jnt\\.id|jet\\.co\\.id|sicepat\\.com|anteraja\\.id|posindonesia\\.co\\.id|google\\.com|youtube\\.com|youtu\\.be|goo\\.gle|whatsapp\\.com|instagram\\.com|facebook\\.com|tiktok\\.com|x\\.com|twitter\\.com|zoom\\.us|github\\.com|microsoft\\.com|office\\.com|line\\.me|binus\\.edu|spotify\\.com|pln\\.co\\.id|byu\\.id|myads\\.id|allobank\\.com|prakerja\\.go\\.id|indihome\\.co\\.id|kai\\.id|garuda-indonesia\\.com|maybank\\.co\\.id|danamon\\.co\\.id|permatabank\\.com|ocbc\\.id|bankbsi\\.co\\.id|seabank\\.co\\.id|linkaja\\.id|lazada\\.com|shopee\\.com|gofood\\.co\\.id|halodoc\\.com|netflix\\.com|apple\\.com)$");
+    static final Pattern ISI_BEBAS = p("(?:^|\\.)(?:sites\\.google\\.com|docs\\.google\\.com|drive\\.google\\.com|forms\\.gle|github\\.io|notion\\.site|canva\\.site|typeform\\.com|jotform\\.com)$");
+    static final Pattern MEREK_UTUH = p("(?:^|[^a-z])(?:bca|bri|bni|mandiri|dana|ovo|gopay|shopee|tokopedia|telkomsel|indosat|pln|bpjs|jnt|jne|bansos|undian|hadiah)(?:[^a-z]|$)");
+    static final Pattern NOMOR_PANJANG = p("\\d(?:[ .-]?\\d){7,24}");
     static final Pattern PENDEK = p("(?:^|\\.)(?:bit\\.ly|s\\.id|tinyurl\\.com|goo\\.gl|cutt\\.ly|t\\.ly|is\\.gd|rb\\.gy|linktr\\.ee|wa\\.me|t\\.me|shorturl\\.at|heylink\\.me)$");
     static final Pattern GRATISAN = p("(?:blogspot|webs|jimdo|weebly|wixsite|wordpress|000webhostapp|netlify|vercel|pages|web|firebaseapp|site123|yolasite|webnode|ucoz)\\.(?:com|co\\.id|app|dev|tk|net|org)|\\.(?:tk|ml|ga|cf|gq|xyz|top|icu|club|vip|online|site|click|live|fun|shop|cfd|sbs|buzz|lol|cam|rest|quest|bond|cyou|life|world)$");
     /** Nama merek yang ditempeli kata atau angka lain, misalnya linkdana atau 2bukalapak. */
@@ -142,7 +145,7 @@ public final class Detektor {
     static final Pattern KODE_NYASAR = p("\\b(?:kode|otp)\\b[^.!?\\n]{0,45}\\b(?:salah kirim|nyasar|masuk ke (?:nomor|ponsel|whatsapp|sms)|terkirim ke)\\b|\\b(?:salah kirim|nyasar|terkirim ke)\\b[^.!?\\n]{0,45}\\b(?:kode|otp)\\b");
 
     static final Pattern TRANSFER = p("\\b(?:transfer(?:kan)?|ditransfer|kirim(?:kan)? (?:uang|dana|dp)|uang(?:nya)? (?:di)?kirim|deposit|depo|top ?up|setor|bayar (?:dulu|biaya|admin|pajak|dp)|biaya (?:admin|administrasi|pendaftaran|pencairan|penebusan|pajak)|uang muka|pajak pemenang)\\b");
-    static final Pattern REKENING = p("\\brekening(?:nya)?\\b.{0,40}\\d[\\d. -]{6,}\\d|\\b(?:bca|bri|bni|mandiri|bsi|danamon|seabank|dana|ovo|gopay)\\b.{0,30}\\d[\\d. -]{6,}\\d|\\d{8,}.{0,20}\\b(?:a/?n|atas nama)\\b");
+    static final Pattern REKENING = p("\\brekening(?:nya)?\\b.{0,40}\\d[\\d. -]{6,}\\d|\\b(?:bca|bri|bni|mandiri|bsi|danamon|seabank|dana|ovo|gopay)\\b.{0,30}\\d[\\d. -]{6,}\\d|(?<!\\d)\\d{8,30}(?!\\d).{0,20}\\b(?:a/?n|atas nama)\\b");
     /** "Uangnya transfer aja ke rekening ini": kalimat titipan yang dikirim acak ke banyak nomor. */
     static final Pattern UANG_NYASAR = p("\\buang(?:nya)?\\b.{0,25}\\b(?:transfer|kirim|dikirim)\\b.{0,20}\\b(?:aja|saja|ke ?sini|ke)\\b");
     static final Pattern PULSA = p("\\b(?:beli\\w*|bliin|isikan|isiin|kirim(?:kan)?|minta|pang\\w+keun|tolong)\\b.{0,30}\\bpulsa ?(?:\\d|\\b).{0,60}(?:\\d{9,}|nomor|dulu)");
@@ -183,13 +186,17 @@ public final class Detektor {
         return nilai(pesan, model, null, false);
     }
 
-    /** Aturan dan model digabung. Ambangnya dipilih dari validasi silang, bukan dari data ujian. */
+    /** Aturan dan model digabung. Ambangnya dipilih dari validasi silang dan data pengembangan, bukan dari data ujian terkunci. */
     public static Hasil nilai(CharSequence pesan, Model model, Belajar belajar, boolean waspada) {
         Hasil aturan = nilaiAturan(pesan);
         if (model == null || pesan == null) return aturan;
         String teks = untukModel(pesan);
         double p = model.peluang(teks, belajar);
-        int cocok = belajar == null ? 0 : belajar.cocok(model.ember(teks));
+        int cocok = 0;
+        if (belajar != null) {
+            CharSequence awal = pesan.length() > Belajar.MAKS_HURUF ? pesan.subSequence(0, Belajar.MAKS_HURUF) : pesan;
+            cocok = belajar.cocok(model.ember(awal == pesan ? teks : untukModel(awal)), jejak(awal));
+        }
         int skor = aturan.skor;
         boolean adaTanda = !aturan.tanda.isEmpty();
         // Minta transfer, terburu-buru, atau tautan pendek juga lumrah, jadi belum cukup untuk menurunkan ambang.
@@ -289,7 +296,7 @@ public final class Detektor {
         // Peringatan resmi ("jangan berikan OTP") tidak boleh ikut dituduh.
         if (larangan && !mintaData && !apk && skorTautan < 15) skor -= 40;
 
-        if (EDUKASI.matcher(t).find() && skorTautan < 10 && !kontak && !rekening) {
+        if (!mintaData && !menang && !nomorBaru && EDUKASI.matcher(t).find() && skorTautan < 10 && !kontak && !rekening) {
             skor -= 60;
             if (skor < BATAS_HATI) tanda.clear();
         }
@@ -299,14 +306,32 @@ public final class Detektor {
         return new Hasil(Math.max(0, Math.min(100, skor)), tanda, khas);
     }
 
+    /** Nama domain yang sebenarnya dibuka. Bagian sebelum @ hanya hiasan: "bca.co.id@situs-lain.top" membuka situs-lain.top. */
+    static String host(String tautan) {
+        return tautan.replaceFirst("^https?://", "").replaceFirst("[/?#].*$", "").replaceFirst("^.*@", "").replaceFirst(":.*$", "")
+                .replaceFirst("^www\\.", "").replaceFirst("\\.+$", "");
+    }
+
+    /** Domain tak resmi dan nomor panjang di pesan. Dipakai supaya label "bukan penipuan" tidak berlaku untuk tautan atau rekening lain. */
+    static java.util.Set<String> jejak(CharSequence pesan) {
+        java.util.Set<String> h = new java.util.HashSet<>();
+        String kecil = bersih(pesan.length() > MAKS_HURUF ? pesan.subSequence(0, MAKS_HURUF).toString() : pesan.toString());
+        Matcher m = URL.matcher(kecil);
+        while (m.find()) if (nilaiTautan(m.group()) > 0) h.add(host(m.group()));
+        m = NOMOR_PANJANG.matcher(URL.matcher(kecil).replaceAll(" "));
+        while (m.find()) h.add(m.group().replaceAll("[^0-9]", ""));
+        return h;
+    }
+
     static int nilaiTautan(String teks) {
         int tertinggi = 0;
         Matcher m = URL.matcher(teks);
         while (m.find()) {
-            String host = m.group().replaceFirst("^https?://", "").replaceFirst("[/?#:].*$", "")
-                    .replaceFirst("^www\\.", "").replaceFirst("\\.+$", "");
+            String host = host(m.group());
             int nilai;
-            if (RESMI.matcher(host).find()) nilai = 0;
+            // Siapa pun bisa membuat halaman di sini, jadi nama domainnya tidak menjamin apa-apa.
+            if (ISI_BEBAS.matcher(host).find()) nilai = MEREK_UTUH.matcher(m.group()).find() ? 35 : 10;
+            else if (RESMI.matcher(host).find()) nilai = 0;
             else if (GRATISAN.matcher(host).find()) nilai = MEREK.matcher(host).find() ? 45 : 25;
             else if (PENDEK.matcher(host).find()) nilai = 15;
             else nilai = MEREK.matcher(host).find() && (host.indexOf('-') >= 0 || TIRUAN.matcher(host).find()) ? 35 : 10;

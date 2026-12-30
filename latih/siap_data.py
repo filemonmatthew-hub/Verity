@@ -1,8 +1,9 @@
-"""Menggabungkan semua sumber menjadi data latih. Jalankan dari folder kerja yang berisi SUMBER/, HASIL/, dan AGEN/.
+"""Menggabungkan semua sumber menjadi data latih. Jalankan dari folder kerja yang berisi SUMBER/ (unduhan), HASIL/, UJI/ (data ujian terkunci), dan PENGGUNA/ (CSV hasil ekspor aplikasi, boleh kosong).
 Data ujian dikunci lebih dulu: apa pun yang mirip dengannya dibuang dari data latih."""
 import csv, glob, json, os, random, re, collections, sys, hashlib, zipfile
 import xml.etree.ElementTree as ET
 csv.field_size_limit(10**8)
+REPO = os.environ.get('REPO') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 R = 'SUMBER/'; B = lambda t: ' '.join(str(t).split())
 K = lambda t: re.sub(r'\W|\d|_', '', t.lower())
 def sh(t):
@@ -21,8 +22,8 @@ for f in sorted(glob.glob(R+'lildwagz__phishguard/data/raw/indo/curated_2022plus
 uji['berita_2022plus'] = c
 uji['detphis_baru'] = [(B(r['teks']), int(r['label'])) for r in rd(R+'WindaPuspitaa__DetPhis-Deteksi-Pesan-Phishing/turunan_uji_baru.csv') if r.get('mirip_data_lama') != 'True']
 for n in ('uji_chat_2026', 'uji_chat_2'):
-    if os.path.exists(f'AGEN/{n}.tsv'):
-        uji[n] = [(p[2].strip(), int(p[0])) for p in (l.rstrip('\n').split('\t') for l in open(f'AGEN/{n}.tsv', encoding='utf8')) if len(p) == 3]
+    if os.path.exists(f'UJI/{n}.tsv'):
+        uji[n] = [(p[2].strip(), int(p[0])) for p in (l.rstrip('\n').split('\t') for l in open(f'UJI/{n}.tsv', encoding='utf8')) if len(p) == 3]
 uji['kritik_judi'] = [(B(r['text']), 0) for r in rd(R+'yusufwdn__judol-detector/data/hard_test_set.csv')]
 
 # ---------- data latih: (teks, label, sumber)
@@ -51,8 +52,8 @@ for r in (rd(R+'ChaseSecurity__SpamDam/turunan_indonesia.csv') if SEMUA else [])
     if float(r.get('mirip_uji') or 0) < .6 and r.get('melayu') not in ('True', '1'): tambah(tel(r['teks']), 1, 'spamdam')
 for r in (rd(R+'opmusic__SpamHunter_dataset/turunan_indonesia.csv') if SEMUA else []):
     if float(r.get('mirip_uji') or 0) < .6: tambah(tel(r['teks']), 1, 'spamhunter')
-for r in rd(R+'reportsmishing__Smishing-Dataset-IMC25/turunan_indonesia_melayu.csv'):
-    if r['language'].lower().startswith('ind') or r['language'] == 'id': tambah(tel(r['teks']), 1, 'imc25')
+for r in rd(R+'reportsmishing__Smishing-Dataset-IMC25/dataset/final_dataset_output.csv'):
+    if r['language'].lower().startswith('ind') or r['language'] == 'id': tambah(tel(r['text']), 1, 'imc25')
 for y, n in ((1, 1500), (0, 2500)):
     for r in contoh([r for r in rd(R+'yusufwdn__judol-detector/data/comments.csv') if (r['label'] == 'spam') == bool(y)], n): tambah(r['text'], y, 'yusufwdn_judol')
 for f in sorted(glob.glob(R+'haryoa__stif-indonesia/data/*labelled/*.inf')):
@@ -73,10 +74,14 @@ def xlsx(p):
 g = list(xlsx(glob.glob(R+'Dime07__*/data/dataset_v6_master.xlsx')[0])); kol = [k for k, v in g[0].items() if v.lower() == 'comment'][0]
 for r in contoh(g[1:], 4000): tambah(r.get(kol, ''), 0, 'komentar_emoji')
 for f, y in (('penipuan', 1), ('normal', 0), ('resmi', 0)):
-    p = f'AGEN/{f}.tsv'
+    p = f'{REPO}/latih/tulisan/{f}.tsv'
     if os.path.exists(p):
         for l in open(p, encoding='utf8'):
             if '\t' in l: tambah(l.rstrip('\n').split('\t', 1)[1], y, 'resmi_tulisan' if f == 'resmi' else 'chat_tulisan')
+for f in sorted(glob.glob('PENGGUNA/*.csv')):
+    for r in rd(f):
+        y = {'penipuan': 1, '1': 1, 'bukan': 0, '0': 0}.get(str(r.get('label', '')).strip().lower())
+        if y is not None: tambah(r.get('teks') or '', y, 'pengguna')
 awal = collections.Counter(s for _, _, s in L)
 
 # ---------- buang yang mirip data ujian, lalu batasi salinan yang nyaris sama
@@ -108,7 +113,7 @@ for i in sorted(range(len(sisa)), key=lambda i: (sisa[i][2] == 'chat_tulisan') *
     if isi[(g, y)] >= 3: buang['salinan nyaris sama'] += 1; continue
     isi[(g, y)] += 1; out.append((g, y, s, t))
 beda = {g for g in {o[0] for o in out} if isi[(g, 0)] and isi[(g, 1)]}
-prioritas = {'chat_tulisan', 'resmi_tulisan', 'rahmi_wibisono_2016'}
+prioritas = {'pengguna', 'chat_tulisan', 'resmi_tulisan', 'rahmi_wibisono_2016'}
 out2 = [o for o in out if o[0] not in beda or o[2] in prioritas]; buang['label bertentangan'] = len(out)-len(out2)
 print('mentah', sum(awal.values()), dict(awal)); print('dibuang', dict(buang)); print('tersisa', len(out2), sorted(collections.Counter((s, y) for _, y, s, _ in out2).items()))
 for n, v in uji.items(): print('uji', n, len(v), sum(y for _, y in v)); open(f'HASIL/uji_{n}.tsv', 'w').write(''.join(f'{y}\t{t}\n' for t, y in v))

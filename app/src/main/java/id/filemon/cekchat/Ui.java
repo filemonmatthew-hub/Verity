@@ -203,7 +203,7 @@ final class Ui {
             Context c = induk.getContext();
             LinearLayout b = new LinearLayout(c);
             b.setBaselineAligned(false);
-            TextView no = teks(c, String.valueOf(n++), 17, R.color.aksi, 900);
+            TextView no = teks(c, String.valueOf(n++), 17, R.color.aksi, 700);
             b.addView(no, new LinearLayout.LayoutParams(dp(c, 28), -2));
             b.addView(teks(c, s, 17, R.color.tinta, 400), new LinearLayout.LayoutParams(0, -2, 1));
             pasang(induk, b, 12);

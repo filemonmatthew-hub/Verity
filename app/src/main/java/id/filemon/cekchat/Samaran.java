@@ -36,7 +36,7 @@ final class Samaran {
     /** Huruf Kiril dan Yunani yang bentuknya sama dengan huruf Latin. */
     static final String SERUPA = "аaеeоoрpсcуyхxіiјjѕsһhԁdɡgαaοoρpνvιiκkτtυuⅼlօo";
 
-    static final Pattern RENGGANG = Pattern.compile("(?<![a-z0-9])(?:[a-z0-9@$!|][ ._*-]{1,2}){2,}[a-z0-9@$!|](?![a-z0-9])");
+    static final Pattern RENGGANG = Pattern.compile("(?<![a-z0-9])(?:[a-z0-9@$!|][ ._*-]{1,2}){2,60}[a-z0-9@$!|](?![a-z0-9])");
     static final Pattern CAMPUR = Pattern.compile("[a-z0-9@$][a-z0-9@$!|._*-]*[a-z0-9@$]");
 
     private Samaran() { }

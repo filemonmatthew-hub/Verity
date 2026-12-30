@@ -19,6 +19,7 @@ final class PanelPeriksa {
     private final Activity a;
     private final EditText kotak;
     private final LinearLayout masukan, hasil;
+    private int giliran;
 
     PanelPeriksa(Activity a, LinearLayout induk) {
         this.a = a;
@@ -79,7 +80,18 @@ final class PanelPeriksa {
         kotak.clearFocus();
         masukan.setVisibility(View.GONE);
         hasil.removeAllViews();
-        Detektor.Hasil h = Penilai.nilai(a, s);
+        Ui.pasang(hasil, Ui.teks(a, "Memeriksa…", 17, R.color.redup, 600), 0);
+        int ini = ++giliran;
+        android.os.Handler utama = new android.os.Handler(android.os.Looper.getMainLooper());
+        new Thread(() -> {
+            Detektor.Hasil h = Penilai.nilai(a.getApplicationContext(), s);
+            // Hasil lama tidak boleh menimpa pesan yang sudah diganti pengguna.
+            utama.post(() -> { if (ini == giliran && !a.isDestroyed()) tampil(s, h); });
+        }, "verity-periksa").start();
+    }
+
+    private void tampil(String s, Detektor.Hasil h) {
+        hasil.removeAllViews();
         Ui.pasang(hasil, gelembung(a, s, h), 0);
         TextView j = Ui.judul(a, Ui.judul(h.tingkat), 30, Ui.warna(h.tingkat));
         Ui.pasang(hasil, j, 22);
@@ -96,11 +108,18 @@ final class PanelPeriksa {
         Ui.pasang(hasil, Ui.judul(a, "Penilaiannya keliru?", 22, R.color.tinta), 34);
         Ui.pasang(hasil, Ui.teks(a, "Beri tahu yang benar, lalu Verity belajar mengenali chat yang mirip. Datanya tetap di HP ini.", 17, R.color.redup, 400), 6);
         Ui.pasang(hasil, Ui.tombol(a, curiga ? "Ini bukan penipuan" : "Ini penipuan", false, v -> {
+            v.setEnabled(false);
+            ((android.widget.Button) v).setText("Sedang belajar…");
             DataBelajar.tambah(a, s, !curiga);
-            periksa(s);
-            android.widget.Toast.makeText(a, "Verity sudah belajar dari chat ini.", android.widget.Toast.LENGTH_LONG).show();
+            int ini = giliran;
+            DataBelajar.belajar(a, () -> {
+                if (a.isDestroyed()) return;
+                android.widget.Toast.makeText(a, "Verity sudah belajar dari chat ini.", android.widget.Toast.LENGTH_LONG).show();
+                if (ini == giliran) periksa(s);
+            });
         }), 12);
         Ui.pasang(hasil, Ui.tombol(a, "Periksa pesan lain", true, v -> {
+            giliran++;
             kotak.setText("");
             hasil.removeAllViews();
             masukan.setVisibility(View.VISIBLE);

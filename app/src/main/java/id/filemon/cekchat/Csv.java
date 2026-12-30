@@ -16,7 +16,10 @@ final class Csv {
 
     /** Angka diganti 0 supaya nomor telepon dan rekening tidak ikut keluar. */
     static String samarkan(String s) {
-        return s.replaceAll("\\d(?=[\\d .-]{4,}\\d)|(?<=\\d[\\d .-]{4,14})\\d", "0");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d(?:[\\s\\p{Zs}\\p{Pd}./()]{0,3}\\d){5,}").matcher(s);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) m.appendReplacement(b, m.group().replaceAll("\\d", "0"));
+        return m.appendTail(b).toString();
     }
 
     static List<List<String>> baca(String s) {
@@ -50,6 +53,17 @@ final class Csv {
         int n = s.indexOf('\n');
         String a = n < 0 ? s : s.substring(0, n);
         return a.indexOf('\t') >= 0 ? '\t' : a.indexOf(';') >= 0 && a.indexOf(',') < 0 ? ';' : ',';
+    }
+
+    /** Label dan teks dari satu baris, atau null. Kolom label boleh di depan atau di belakang, dan koma tanpa tanda kutip di teks disatukan lagi. */
+    static String[] pasangan(List<String> k) {
+        int n = k.size();
+        if (n < 2) return null;
+        boolean depan = label(k.get(0)) >= 0;
+        if (!depan && label(k.get(n - 1)) < 0) return null;
+        String t = String.join(",", depan ? k.subList(1, n) : k.subList(0, n - 1)).trim();
+        if (t.length() > 1 && t.charAt(0) == '\'' && "=+-@".indexOf(t.charAt(1)) >= 0) t = t.substring(1);
+        return new String[]{depan ? k.get(0) : k.get(n - 1), t};
     }
 
     /** 1 penipuan, 0 bukan, -1 tidak dikenal. */

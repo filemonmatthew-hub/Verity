@@ -19,8 +19,8 @@ final class Peringatan {
         return k != null && k.getImportance() == NotificationManager.IMPORTANCE_NONE;
     }
 
-    static void tampilkan(Context c, Riwayat.Asal x, Detektor.Hasil h) {
-        if (h.tingkat == Detektor.Tingkat.AMAN) return;
+    static long tampilkan(Context c, Riwayat.Asal x, Detektor.Hasil h) {
+        if (h.tingkat == Detektor.Tingkat.AMAN) return 0;
         long id = Riwayat.tambah(c, x, h);
 
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -62,5 +62,6 @@ final class Peringatan {
                 .setAutoCancel(true)
                 .setContentIntent(pi)
                 .build());
+        return id;
     }
 }

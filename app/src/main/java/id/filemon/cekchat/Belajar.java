@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Pembelajaran di HP dari contoh yang diberi label pengguna. Model bawaan tidak diubah: yang dipelajari hanya tambahan kecil
@@ -13,6 +14,7 @@ import java.util.Map;
 public final class Belajar {
     /** Contoh yang hampir sama persis langsung mengikuti label pengguna. */
     static final double MIRIP = 0.6;
+    static final int MAKS_HURUF = 2000;
     /** Dipilih lewat simulasi di TesBelajar. */
     static double LAJU = 0.3, SUSUT = 0.003, BATAS = 2.5;
     private static final double RAGU = 0.1;
@@ -21,8 +23,10 @@ public final class Belajar {
     static final class Contoh {
         final int[] ember;
         final boolean penipuan;
+        final Set<String> jejak;
 
-        Contoh(int[] ember, boolean penipuan) {
+        Contoh(int[] ember, boolean penipuan, Set<String> jejak) {
+            this.jejak = jejak;
             this.ember = ember;
             this.penipuan = penipuan;
         }
@@ -32,17 +36,17 @@ public final class Belajar {
     private final List<Contoh> contoh = new ArrayList<>();
 
     /**
-     * Teks harus sudah lewat Detektor.untukModel. Jangkar adalah chat contoh bawaan: nilainya dijaga tetap seperti semula,
+     * Contoh terbaru di urutan pertama. Teks jangkar harus sudah lewat Detektor.untukModel. Jangkar adalah chat contoh bawaan: nilainya dijaga tetap seperti semula,
      * supaya kata umum di contoh pengguna tidak membuat chat biasa ikut tertuduh.
      */
     public Belajar(Model model, List<String> teks, List<Boolean> penipuan, List<String> jangkar) {
         List<int[]> semua = new ArrayList<>();
         List<double[]> nilai = new ArrayList<>();
         for (int i = 0; i < teks.size(); i++) {
-            int[] f = model.ember(teks.get(i));
+            int[] f = model.ember(Detektor.untukModel(teks.get(i)));
             if (f.length == 0) continue;
             Arrays.sort(f);
-            contoh.add(new Contoh(f, penipuan.get(i)));
+            contoh.add(new Contoh(f, penipuan.get(i), Detektor.jejak(teks.get(i))));
             semua.add(f);
             nilai.add(new double[]{model.mentah(f), penipuan.get(i) ? 1 - RAGU : RAGU});
         }
@@ -89,10 +93,10 @@ public final class Belajar {
     }
 
     /** 1 bila mirip contoh penipuan dari pengguna, -1 bila mirip contoh yang bukan, 0 bila tidak ada yang mirip. */
-    int cocok(int[] f) {
+    int cocok(int[] f, Set<String> jejak) {
         int[] g = f.clone();
         Arrays.sort(g);
-        double terbaik = MIRIP;
+        double terbaik = 0;
         int hasil = 0;
         for (Contoh c : contoh) {
             int a = 0, b = 0, sama = 0;
@@ -102,7 +106,8 @@ public final class Belajar {
                 else b++;
             }
             double mirip = (double) sama / (g.length + c.ember.length - sama);
-            if (mirip >= terbaik) {
+            // Yang sama miripnya: contoh terbaru yang menang. Label aman tidak berlaku untuk tautan atau nomor yang berbeda.
+            if (mirip >= MIRIP && mirip > terbaik && (c.penipuan || c.jejak.containsAll(jejak))) {
                 terbaik = mirip;
                 hasil = c.penipuan ? 1 : -1;
             }

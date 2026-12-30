@@ -57,7 +57,7 @@ final class Setelan {
 
     static void simpanChat(Context c, boolean ya) {
         pref(c).edit().putBoolean("simpan_chat", ya).apply();
-        if (!ya) Riwayat.lupakanIsi(c);
+        if (!ya) Riwayat.hapus(c);
     }
 
     static synchronized String sidik(Context c, String aplikasi, String pengirim) {

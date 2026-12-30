@@ -3,11 +3,11 @@ import subprocess, sys, os, struct, collections, numpy as np
 from scipy.sparse import csr_matrix
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
-REPO = os.environ.get('REPO', '/home/claude/cek-chat')
+REPO = os.environ.get('REPO') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BERISIK = {'spamdam', 'spamhunter', 'imc25'}   # berlabel "spam", belum tentu penipuan
-BUATAN = {'gakkelewat_buatan', 'btcdroid_buatan', 'intentku_buatan', 'scamlens_buatan', 'chat_tulisan'}
+BUATAN = {'gakkelewat_buatan', 'btcdroid_buatan', 'intentku_buatan', 'scamlens_buatan', 'chat_tulisan', 'resmi_tulisan'}
 BOBOT = collections.defaultdict(lambda: 1.0, {'ekaputra_judol': .3, 'yusufwdn_judol': .4, 'halowahyudi': .35, 'spamdam': .7, 'spamhunter': .7, 'stif': .5, 'komentar_emoji': .5,
-         'prdect': .3, 'intentku_buatan': .4, 'chat_tulisan': 4.0})
+         'prdect': .3, 'intentku_buatan': .4, 'chat_tulisan': 4.0, 'resmi_tulisan': 1.0, 'pengguna': 3.0})
 def ekstrak(T):
     b = lambda x: x.replace('\n', ' ').replace('\r', ' ').replace('\x85', ' ').replace('\u2028', ' ').replace('\u2029', ' ').replace('\x0b', ' ').replace('\x0c', ' ')
     open('/tmp/in.txt', 'w').write('\n'.join(map(b, T))+'\n')
@@ -52,3 +52,8 @@ if __name__ == '__main__':
         m = latih(X, Y, W0, C); W = m.coef_[0]; k = np.abs(W).max()/127; qz = np.round(W/k).astype(np.int8)
         open(REPO+'/app/src/main/assets/model.bin', 'wb').write(struct.pack('>iiff', 0x56524D32, bit, k, m.intercept_[0])+qz.tobytes())
         p1 = m.predict_proba(X)[:, 1]; p2 = 1/(1+np.exp(-(X@(qz*k)+m.intercept_[0]))); print('beda setelah dimampatkan maks %.3f' % abs(p1-p2).max(), 'latih', len(Y), 'penipuan', int(Y.sum()), dict(collections.Counter(sp)))
+        # Jangkar untuk pembelajaran di HP: hanya chat yang ditulis untuk proyek ini, bukan data orang lain.
+        rnd = np.random.RandomState(8); ambil = lambda k, yy, n: list(rnd.permutation(np.where((s == k) & (y == yy))[0])[:n])
+        i = ambil('chat_tulisan', 0, 320) + ambil('resmi_tulisan', 0, 100) + ambil('chat_tulisan', 1, 80)
+        open('/tmp/jangkar.txt', 'w').write('\n'.join(T[j] for j in i)+'\n')
+        subprocess.run(['java', '-cp', REPO+'/out', 'Jangkar', '/tmp/jangkar.txt', REPO+'/app/src/main/assets/jangkar.txt'], check=True, stderr=subprocess.DEVNULL)
